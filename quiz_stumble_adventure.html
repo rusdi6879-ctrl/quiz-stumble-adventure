@@ -1,0 +1,4036 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Quiz%20Stumble%20Adventure%22%2C%22short_name%22%3A%22QuizStumble%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%234f46e5%22%7D" />
+  <title>Quiz Stumble Adventure - Game Edukasi 3D SD</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- PeerJS untuk Sinkronisasi Real-Time Guru & Siswa Lintas Perangkat -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: #0f172a;
+    }
+    .font-game { font-family: 'Fredoka', cursive, sans-serif; }
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.35);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.35);
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.7);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+    @keyframes pulseBoost {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .boost-active { animation: pulseBoost 0.6s infinite; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 999px; }
+  </style>
+</head>
+<body class="text-slate-800 overflow-x-hidden">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- =========================================================
+       1. HALAMAN UTAMA / LOGIN SISWA & AKSES GURU
+  ========================================================== -->
+  <section id="screen-home" class="min-h-screen bg-gradient-to-br from-indigo-600 via-sky-500 to-emerald-400 flex flex-col justify-between p-4 sm:p-6">
+    <header class="max-w-5xl w-full mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400 border-2 border-white flex items-center justify-center shadow-lg text-slate-900 text-xl font-bold">
+          <i class="fas fa-crown"></i>
+        </div>
+        <div>
+          <h1 class="font-game text-white text-xl sm:text-2xl font-bold tracking-wide drop-shadow">Quiz Stumble Adventure</h1>
+          <p class="text-xs text-sky-100 font-medium">Arena Turnamen 3 Babak • SD Indonesia</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="SoundEngine.toggleMute()" id="btn-mute-home" class="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-sm transition" title="Suara">
+          <i class="fas fa-volume-up"></i>
+        </button>
+        <button onclick="App.openTeacherDashboard()" class="btn-3d bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-2xl flex items-center gap-2">
+          <i class="fas fa-chalkboard-teacher text-amber-400"></i>
+          <span>Mode Guru</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto my-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <!-- Form Gabung Room Siswa -->
+      <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <div class="inline-flex items-center gap-2 bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full mb-3">
+          <i class="fas fa-gamepad"></i> MASUK ROOM PERMAINAN (MAKS. 31 PEMAIN)
+        </div>
+        <h2 class="font-game text-2xl sm:text-3xl font-bold text-slate-800 mb-1">Siap Berpetualang & Juara?</h2>
+        <p class="text-sm text-slate-500 mb-5">Masukkan kode room dari gurumu, tulis namamu, dan pilih karakter 3D favoritmu!</p>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kode Room</label>
+              <input id="input-room-code" type="text" value="SD-402" maxlength="10"
+                class="w-full font-game text-lg uppercase tracking-widest bg-slate-100 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 outline-none transition"
+                placeholder="Contoh: SD-402" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nama Siswa</label>
+              <input id="input-student-name" type="text" maxlength="18"
+                class="w-full font-semibold text-base bg-slate-100 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-4 py-2.5 outline-none transition"
+                placeholder="Ketik namamu..." />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mode Permainan (3 Babak)</label>
+              <div class="w-full font-bold text-xs sm:text-sm bg-indigo-50 text-indigo-800 border-2 border-indigo-200 rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
+                <i class="fas fa-dice text-indigo-600 text-base"></i>
+                <span>Acak Otomatis (5 Arena Game)</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Pilih Tema Arena 3D</label>
+              <select id="input-student-map" onchange="App.changeMapFromHome(this.value)"
+                class="w-full font-bold text-xs sm:text-sm bg-slate-100 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white rounded-2xl px-3.5 py-2.5 outline-none transition">
+                <option value="Taman Pelangi">🌈 Taman Pelangi</option>
+                <option value="Pulau Awan">☁️ Pulau Awan</option>
+                <option value="Gunung Lava">🌋 Gunung Lava</option>
+                <option value="Kota Permen">🍭 Kota Permen</option>
+                <option value="Hutan Rimba">🌴 Hutan Rimba</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pilih Avatar Karakter (8 Pilihan Unik) -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-slate-600 uppercase">Pilih Karakter 3D (8 Desain Unik)</label>
+              <span id="selected-avatar-label" class="text-xs font-bold text-indigo-600">Ksatria Merah</span>
+            </div>
+            <div id="avatar-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+          </div>
+
+          <button onclick="App.joinRoomAsStudent()"
+            class="btn-3d w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-game text-lg sm:text-xl font-bold py-3.5 rounded-2xl flex items-center justify-center gap-3 mt-2">
+            <i class="fas fa-play-circle text-2xl"></i>
+            <span>GABUNG LOBBY PERMAINAN</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Info Turnamen & Alur Kuis -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-slate-900/85 backdrop-blur-md text-white rounded-3xl p-6 border border-white/15 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Room Aktif Sekarang</span>
+            <span id="home-room-badge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold px-2.5 py-0.5 rounded-full">Kode: SD-402</span>
+          </div>
+          <h3 id="home-room-title" class="font-game text-xl font-bold mb-1">Turnamen 3 Babak Acak • Taman Pelangi</h3>
+          <p id="home-room-meta" class="text-xs text-slate-300 mb-4">Kelas 4A • 10 Soal/Babak • 5 Arena Game</p>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-amber-400 font-game text-lg font-bold">3 Babak</div>
+              <div class="text-[11px] text-slate-300">Game Acak</div>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-emerald-400 font-game text-lg font-bold">Titik Poin</div>
+              <div class="text-[11px] text-slate-300">Kuis Terjadwal</div>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-2.5">
+              <div class="text-sky-400 font-game text-lg font-bold">31</div>
+              <div class="text-[11px] text-slate-300">Maks Pemain</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white/95 rounded-3xl p-5 shadow-xl">
+          <h4 class="font-game font-bold text-slate-800 text-base mb-2 flex items-center gap-2">
+            <i class="fas fa-bolt text-amber-500"></i> Alur Permainan & Kuis Tiap Babak
+          </h4>
+          <ul class="text-xs text-slate-600 space-y-2">
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 font-bold flex items-center justify-center shrink-0">1</span>
+              <span><b>Start Babak:</b> Hitungan <b>Siap 1, 2, 3!</b> lalu jawab <b>soal pembuka</b> sebelum mulai bergerak.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 font-bold flex items-center justify-center shrink-0">2</span>
+              <span><b>Titik Poin & Poin Finis:</b> Selesaikan kuis di 3 titik poin lintasan, lalu <b>sprint adu cepat</b> melewati rintangan menuju garis finis!</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0">3</span>
+              <span>Permainan tiap babak diacak otomatis dari 5 arena (Lantai Kristal, Lantai Runtuh, Lompat Balok, Laser Ring, & Balapan).</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <footer class="max-w-5xl w-full mx-auto text-center text-xs text-white/85">
+      Quiz Stumble Adventure • Media Belajar Interaktif SD (Babak Awal → Semifinal → Final)
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       2. DASHBOARD GURU (BUAT ROOM, KELOLA SOAL, REKAP TERPISAH)
+  ========================================================== -->
+  <section id="screen-teacher" class="hidden min-h-screen bg-slate-100 pb-12">
+    <nav class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-bold">
+            <i class="fas fa-chalkboard-teacher"></i>
+          </div>
+          <div>
+            <h1 class="font-game text-base sm:text-lg font-bold leading-tight">Dashboard Guru</h1>
+            <p class="text-[11px] text-slate-400">Kelola Room, Paket Soal SD, & Rekap Hasil</p>
+          </div>
+        </div>
+        <button onclick="App.showScreen('screen-home')" class="bg-white/10 hover:bg-white/20 text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-2 transition">
+          <i class="fas fa-arrow-left"></i> Halaman Siswa
+        </button>
+      </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto px-4 pt-5">
+      <!-- Tabs -->
+      <div class="flex gap-2 overflow-x-auto pb-2 mb-5">
+        <button onclick="App.switchTeacherTab('room')" id="tab-btn-room" class="teacher-tab-btn bg-indigo-600 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-sm shrink-0">
+          <i class="fas fa-door-open mr-1.5"></i> 1. Buat & Atur Room
+        </button>
+        <button onclick="App.switchTeacherTab('questions')" id="tab-btn-questions" class="teacher-tab-btn bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-sm shrink-0">
+          <i class="fas fa-book-open mr-1.5"></i> 2. Bank Soal SD (<span id="q-bank-count">10</span>)
+        </button>
+        <button onclick="App.switchTeacherTab('recap')" id="tab-btn-recap" class="teacher-tab-btn bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-sm shrink-0">
+          <i class="fas fa-chart-bar mr-1.5"></i> 3. Rekap Nilai & Hasil Game
+        </button>
+      </div>
+
+      <!-- TAB 1: BUAT ROOM -->
+      <div id="teacher-tab-room" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <h2 class="font-game text-xl font-bold text-slate-800 mb-4">Konfigurasi Room Permainan Baru</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Pilih Kelas</label>
+              <select id="cfg-class" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold text-sm">
+                <option value="Kelas 3A">Kelas 3A (28 Siswa)</option>
+                <option value="Kelas 4A" selected>Kelas 4A (31 Siswa)</option>
+                <option value="Kelas 5B">Kelas 5B (30 Siswa)</option>
+                <option value="Kelas 6A">Kelas 6A (29 Siswa)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mode Permainan (3 Babak)</label>
+              <div class="w-full bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 font-bold text-xs sm:text-sm text-indigo-800 flex items-center gap-2">
+                <i class="fas fa-dice text-indigo-600"></i>
+                <span>Acak Otomatis Tiap Babak</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tema Arena 3D</label>
+              <select id="cfg-map" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold text-sm">
+                <option value="Taman Pelangi">🌈 Taman Pelangi</option>
+                <option value="Pulau Awan">☁️ Pulau Awan</option>
+                <option value="Gunung Lava">🌋 Gunung Lava</option>
+                <option value="Kota Permen">🍭 Kota Permen</option>
+                <option value="Hutan Rimba">🌴 Hutan Rimba</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Paket Soal Mata Pelajaran</label>
+              <select id="cfg-subject" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold text-sm">
+                <option value="Campuran Tematik SD">Campuran Tematik SD</option>
+                <option value="Matematika Dasar">Matematika Dasar</option>
+                <option value="IPAS (IPA & IPS)">IPAS (IPA & IPS)</option>
+                <option value="Bahasa Indonesia & PPKn">Bahasa Indonesia & PPKn</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Jumlah Soal per Babak</label>
+              <select id="cfg-qcount" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold text-sm">
+                <option value="10" selected>10 Soal (3-3-2-2)</option>
+                <option value="15">15 Soal (4-4-4-3)</option>
+                <option value="20">20 Soal (5-5-5-5)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Batas Waktu Babak</label>
+              <select id="cfg-duration" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold text-sm">
+                <option value="180">3 Menit</option>
+                <option value="240" selected>4 Menit</option>
+                <option value="300">5 Menit</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button onclick="App.teacherCreateAndOpenLobby()" class="btn-3d bg-indigo-600 hover:bg-indigo-500 text-white font-game font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+              <i class="fas fa-rocket"></i> Buat Room & Masuk Lobby
+            </button>
+            <button onclick="App.regenerateRoomCode()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-3 rounded-2xl text-sm">
+              <i class="fas fa-sync-alt mr-1"></i> Acak Kode Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-3xl p-6 shadow-md flex flex-col justify-between">
+          <div>
+            <span class="text-xs uppercase font-bold text-indigo-200">Kode Room Siswa</span>
+            <div id="teacher-room-code-display" class="font-game text-4xl font-bold tracking-widest my-2 bg-white/15 rounded-2xl py-3 text-center border border-white/20">
+              SD-402
+            </div>
+            <p class="text-xs text-indigo-100 leading-relaxed mt-3">
+              Bagikan kode room ini kepada siswa. Maksimal <b>31 siswa</b> dapat bergabung dalam satu sesi permainan real-time.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white/15 text-xs space-y-1.5 text-indigo-100">
+            <div><i class="fas fa-check-circle text-emerald-300 mr-1.5"></i> Turnamen 3 Babak (Awal, Semifinal, Final)</div>
+            <div><i class="fas fa-check-circle text-emerald-300 mr-1.5"></i> Skor game & nilai kuis dicatat terpisah</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BANK SOAL -->
+      <div id="teacher-tab-questions" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-game text-xl font-bold text-slate-800">Daftar Pertanyaan Kuis SD</h2>
+              <p class="text-xs text-slate-500">Pertanyaan muncul otomatis saat hitungan start dan tiap titik poin lintasan.</p>
+            </div>
+            <button onclick="App.toggleAddQuestionForm()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+              <i class="fas fa-plus"></i> Tambah Soal Baru
+            </button>
+          </div>
+
+          <div id="add-question-form" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-5 space-y-3">
+            <h3 class="font-bold text-sm text-slate-700">Tambah Pertanyaan Pilihan Ganda</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="new-q-cat" type="text" placeholder="Mapel (Misal: Matematika)" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <input id="new-q-text" type="text" placeholder="Tulis pertanyaan..." class="sm:col-span-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input id="new-q-opt0" type="text" placeholder="Opsi A" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+              <input id="new-q-opt1" type="text" placeholder="Opsi B" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+              <input id="new-q-opt2" type="text" placeholder="Opsi C" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+              <input id="new-q-opt3" type="text" placeholder="Opsi D" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="flex items-center justify-between">
+              <select id="new-q-ans" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+                <option value="0">Kunci Jawaban: A</option>
+                <option value="1">Kunci Jawaban: B</option>
+                <option value="2">Kunci Jawaban: C</option>
+                <option value="3">Kunci Jawaban: D</option>
+              </select>
+              <button onclick="App.saveNewQuestion()" class="bg-indigo-600 text-white font-bold text-xs px-4 py-2 rounded-xl">Simpan Soal</button>
+            </div>
+          </div>
+
+          <div id="question-list-container" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: REKAP HASIL TERPISAH -->
+      <div id="teacher-tab-recap" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-game text-xl font-bold text-slate-800">Rekapitulasi Akademik & Hasil Permainan</h2>
+              <p class="text-xs text-slate-500">Sesuai aturan evaluasi: <b>Nilai Kuis Akademik</b> dipisahkan dari <b>Peringkat Balapan</b>.</p>
+            </div>
+            <button onclick="App.copyRecapReport()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-2">
+              <i class="fas fa-copy"></i> Salin Laporan Rekap
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b-2 border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-3 px-3">Nama Siswa</th>
+                  <th class="py-3 px-3 text-center bg-emerald-50 text-emerald-800">Nilai Akademik (0-100)</th>
+                  <th class="py-3 px-3 text-center bg-emerald-50 text-emerald-800">Jawaban Benar</th>
+                  <th class="py-3 px-3 text-center bg-emerald-50 text-emerald-800">Rata Waktu Jawab</th>
+                  <th class="py-3 px-3 text-center bg-amber-50 text-amber-800">Babak Tertinggi</th>
+                  <th class="py-3 px-3 text-center bg-amber-50 text-amber-800">Peringkat Akhir</th>
+                </tr>
+              </thead>
+              <tbody id="recap-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. LOBBY MULTIPLAYER 3D INTERAKTIF (MAKS. 31 PEMAIN)
+  ========================================================== -->
+  <section id="screen-lobby" class="hidden relative w-screen h-screen overflow-hidden bg-slate-900 select-none">
+    <!-- Canvas 3D Plaza Lobby -->
+    <div id="lobby-canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Floating Name & Status Badges di Atas Kepala Siswa -->
+    <div id="lobby-nametags-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+    <!-- Top Bar Info Room & Tombol Mulai Guru -->
+    <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+      <div class="bg-slate-900/85 backdrop-blur-md text-white rounded-2xl px-4 py-2.5 border border-white/15 shadow-lg pointer-events-auto">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lobby-net-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="lobby-net-status" class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Lobby Interaktif • Terhubung</span>
+          <span id="lobby-code-badge" class="bg-amber-400 text-slate-950 font-game font-bold text-xs px-2 py-0.5 rounded-md">SD-402</span>
+        </div>
+        <h2 id="lobby-map-title" class="font-game text-base sm:text-lg font-bold leading-tight mt-0.5">Taman Pelangi • Kelas 4A</h2>
+        <div class="text-[11px] text-slate-300 mt-0.5 flex items-center gap-3">
+          <span><i class="fas fa-users text-sky-400 mr-1"></i><b id="lobby-player-count">1</b>/31 Pemain</span>
+          <span><i class="fas fa-check-circle text-emerald-400 mr-1"></i><b id="lobby-ready-count">0</b> Siap</span>
+        </div>
+      </div>
+
+      <!-- Aksi Guru / Host (Bebas Mulai Kapan Saja Tanpa Menunggu Semua Siap) -->
+      <div id="lobby-host-controls" class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <button id="btn-fill-bots" onclick="App.fillLobbyBots()" class="bg-slate-800/90 hover:bg-slate-700 text-white font-semibold text-xs px-3 py-2.5 rounded-xl border border-white/15 shadow-lg flex items-center gap-1.5">
+          <i class="fas fa-user-plus text-sky-400"></i>
+          <span class="hidden sm:inline">Tambah Bot</span>
+        </button>
+        <button id="btn-start-match" onclick="App.startGame()" class="btn-3d bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-game text-sm sm:text-base font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2">
+          <i class="fas fa-play"></i>
+          <span>MULAI PERMAINAN!</span>
+        </button>
+        <button onclick="App.leaveLobby()" class="w-10 h-10 bg-rose-600/90 hover:bg-rose-500 text-white rounded-xl flex items-center justify-center shadow-lg" title="Keluar Lobby">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Petunjuk Gerak Bebas -->
+    <div class="absolute top-24 sm:top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+      <div class="bg-slate-900/70 backdrop-blur-sm text-sky-200 text-[11px] sm:text-xs font-semibold px-3.5 py-1 rounded-full border border-white/10 whitespace-nowrap">
+        <i class="fas fa-arrows-alt text-amber-400 mr-1"></i> Gerak bebas (Kiri, Kanan, Atas, Bawah) sambil menunggu guru!
+      </div>
+    </div>
+
+    <!-- Kontrol Bawah: Joystick Gerak Bebas + Tombol SIAP Siswa + Tombol Lompat -->
+    <div class="absolute bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
+      <!-- Joystick Virtual Lobby -->
+      <div id="lobby-joystick-zone" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/15 backdrop-blur-sm border-2 border-white/30 relative pointer-events-auto touch-none flex items-center justify-center">
+        <div id="lobby-joystick-knob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/90 shadow-lg border-2 border-indigo-500 pointer-events-none transition-transform duration-75"></div>
+      </div>
+
+      <!-- Tombol SAYA SIAP! untuk Siswa -->
+      <div class="pointer-events-auto mb-1">
+        <button id="btn-student-ready" onclick="Lobby3D.toggleMyReady()"
+          class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-game text-base sm:text-lg font-bold px-6 py-3.5 rounded-2xl border-2 border-white flex items-center gap-2 shadow-xl">
+          <i id="btn-ready-icon" class="fas fa-hand-paper"></i>
+          <span id="btn-ready-text">SAYA SIAP!</span>
+        </button>
+      </div>
+
+      <!-- Tombol Lompat Lobby -->
+      <button id="lobby-jump-btn" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-sky-400 to-indigo-600 border-4 border-white/80 shadow-2xl text-white font-game font-bold text-sm sm:text-base flex flex-col items-center justify-center pointer-events-auto active:scale-90 transition touch-none">
+        <i class="fas fa-arrow-up text-xl mb-0.5"></i>
+        <span>LOMPAT</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. ARENA PERMAINAN 3D (THREE.JS + HUD + JOYSTICK + KUIS)
+  ========================================================== -->
+  <section id="screen-game" class="hidden relative w-screen h-screen overflow-hidden bg-slate-900 select-none">
+    <!-- Canvas 3D Fullscreen -->
+    <div id="game-canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Floating Name Tags di Atas Kepala Karakter -->
+    <div id="nametags-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+    <!-- HUD ATAS -->
+    <div class="absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 pointer-events-none">
+      <!-- Kiri: Info Babak, Mode Game Acak, Peringkat & Nilai Kuis -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-indigo-950/90 backdrop-blur-md text-white rounded-2xl px-3.5 py-2 border border-indigo-400/40 shadow-lg">
+          <div id="hud-round-label" class="text-[10px] uppercase text-amber-300 font-bold tracking-wider">BABAK 1 • AWAL</div>
+          <div id="hud-mode-name" class="font-game text-xs sm:text-sm font-bold text-white leading-tight">🎲 Balapan Rintangan</div>
+          <div id="hud-round-quota" class="text-[10px] text-sky-300 font-semibold leading-none mt-0.5">Lolos: Top 16</div>
+        </div>
+
+        <div class="bg-slate-900/80 backdrop-blur-md text-white rounded-2xl px-3.5 py-2 border border-white/15 shadow-lg">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Posisi</div>
+          <div class="font-game text-lg sm:text-xl font-bold text-amber-400 leading-none">
+            #<span id="hud-rank">1</span><span class="text-xs text-slate-400">/<span id="hud-active-total">31</span></span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/80 backdrop-blur-md text-white rounded-2xl px-3.5 py-2 border border-white/15 shadow-lg">
+          <div class="text-[10px] uppercase text-emerald-300 font-bold">Nilai Kuis</div>
+          <div class="font-game text-lg sm:text-xl font-bold text-emerald-400 leading-none">
+            <span id="hud-quiz-score">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tengah: Timer & Status Boost -->
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="bg-slate-900/85 backdrop-blur-md text-white rounded-2xl px-4 py-1.5 border border-white/15 shadow-lg text-center">
+          <span id="hud-timer" class="font-game text-base sm:text-lg font-bold tracking-wider">03:00</span>
+        </div>
+        <div id="hud-boost-banner" class="hidden boost-active bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-game font-bold text-xs px-3 py-1 rounded-full shadow-lg">
+          <i class="fas fa-bolt mr-1"></i> TURBO BOOST AKTIF!
+        </div>
+      </div>
+
+      <!-- Kanan: Progress Soal & Tombol Keluar -->
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <div class="bg-slate-900/80 backdrop-blur-md text-white rounded-2xl px-3.5 py-2 border border-white/15 shadow-lg text-right">
+          <div class="text-[10px] uppercase text-sky-300 font-bold">Soal Babak Ini</div>
+          <div class="font-game text-lg sm:text-xl font-bold text-sky-400 leading-none">
+            <span id="hud-q-answered">0</span>/<span id="hud-q-total">10</span>
+          </div>
+        </div>
+        <button onclick="App.exitGameEarly()" class="w-10 h-10 bg-rose-600/90 hover:bg-rose-500 text-white rounded-2xl flex items-center justify-center shadow-lg">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN OVERLAY (SIAP... 1, 2, 3!) -->
+    <div id="countdown-overlay" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] hidden items-center justify-center pointer-events-auto">
+      <div class="text-center px-6">
+        <div id="countdown-subtitle" class="inline-block bg-amber-400 text-slate-950 font-game font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full mb-3 uppercase tracking-wider shadow-lg">
+          BABAK 1 • BERSIAP DI GARIS START
+        </div>
+        <div id="countdown-number" class="font-game text-6xl sm:text-8xl font-bold text-white drop-shadow-[0_6px_0_rgba(15,23,42,0.9)] animate-bounce">
+          SIAP!
+        </div>
+        <p class="text-sm sm:text-base text-sky-200 font-semibold mt-3">Selesaikan soal pembuka sebelum berlari!</p>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR LINTASAN / SURVIVAL -->
+    <div class="absolute top-20 sm:top-16 left-1/2 -translate-x-1/2 z-20 w-56 sm:w-72 pointer-events-none">
+      <div class="bg-slate-900/70 backdrop-blur-sm rounded-full p-1 border border-white/15">
+        <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden relative">
+          <div id="hud-track-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-150" style="width: 2%"></div>
+        </div>
+      </div>
+      <div class="text-[10px] text-center text-white/95 font-bold mt-0.5 drop-shadow flex items-center justify-center gap-1">
+        <i id="hud-progress-icon" class="fas fa-flag-checkered text-amber-300 text-[10px]"></i>
+        <span id="hud-objective-hint">Jawab soal di tiap titik poin lalu sprint ke garis finis!</span>
+      </div>
+    </div>
+
+    <!-- KONTROL MOBILE BAWAH: JOYSTICK VIRTUAL (KIRI) & TOMBOL LOMPAT (KANAN) -->
+    <div class="absolute bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
+      <div id="joystick-zone" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/15 backdrop-blur-sm border-2 border-white/30 relative pointer-events-auto touch-none flex items-center justify-center">
+        <div id="joystick-knob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/90 shadow-lg border-2 border-indigo-500 pointer-events-none transition-transform duration-75"></div>
+      </div>
+
+      <button id="jump-btn" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-amber-400 to-orange-500 border-4 border-white/80 shadow-2xl text-slate-950 font-game font-bold text-sm sm:text-base flex flex-col items-center justify-center pointer-events-auto active:scale-90 transition touch-none">
+        <i class="fas fa-arrow-up text-xl mb-0.5"></i>
+        <span>LOMPAT</span>
+      </button>
+    </div>
+
+    <!-- =========================================================
+         MODAL KUIS POPUP & CHECKPOINT (3D PAUSE / BOOST REWARD)
+    ========================================================== -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-4 border-indigo-500 animate-float">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span id="quiz-trigger-badge" class="bg-indigo-100 text-indigo-700 font-bold text-xs px-3 py-1 rounded-full uppercase">
+              <i class="fas fa-flag mr-1"></i> Titik Poin 1
+            </span>
+            <span id="quiz-batch-badge" class="bg-emerald-100 text-emerald-800 font-game font-bold text-xs px-2.5 py-1 rounded-full">
+              Soal 1 / 3
+            </span>
+            <span id="quiz-category-badge" class="bg-amber-100 text-amber-800 font-bold text-xs px-2.5 py-1 rounded-full hidden sm:inline-block">
+              Matematika
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-rose-600 font-game font-bold text-base">
+            <i class="fas fa-stopwatch"></i>
+            <span id="quiz-timer-text">15 dtk</span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+          <div id="quiz-timer-bar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%"></div>
+        </div>
+
+        <h3 id="quiz-question-text" class="font-game text-lg sm:text-xl font-bold text-slate-800 mb-4 leading-snug">
+          Berapakah hasil dari 12 × 8?
+        </h3>
+
+        <div id="quiz-options-container" class="grid grid-cols-1 gap-2.5"></div>
+
+        <div id="quiz-feedback-box" class="hidden mt-4 p-3 rounded-2xl text-center font-bold text-sm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. LAYAR PENGUMUMAN KELOLOSAN ANTARBABAK
+  ========================================================== -->
+  <section id="screen-round-result" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white p-4 sm:p-6 flex items-center justify-center">
+    <div class="max-w-3xl w-full bg-white text-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-400">
+      <div class="text-center mb-5">
+        <span id="rr-badge" class="inline-block bg-indigo-100 text-indigo-700 font-bold text-xs px-3.5 py-1 rounded-full uppercase mb-2">
+          HASIL BABAK 1 • BABAK AWAL
+        </span>
+        <div id="rr-status-icon" class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-2 shadow-inner">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <h2 id="rr-title" class="font-game text-2xl sm:text-3xl font-bold text-emerald-600">SELAMAT! KAMU LOLOS KE SEMIFINAL!</h2>
+        <p id="rr-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1">Kamu finis di peringkat #1 dan berhak melaju ke babak berikutnya.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 mb-5 text-center">
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Peringkat Babak</div>
+          <div class="font-game text-xl font-bold text-indigo-600">#<span id="rr-rank">1</span></div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Kuota Lolos</div>
+          <div class="font-game text-xl font-bold text-amber-600"><span id="rr-quota">16</span> Besar</div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="text-[11px] font-bold text-slate-400 uppercase">Nilai Kuis</div>
+          <div class="font-game text-xl font-bold text-emerald-600"><span id="rr-quiz-score">80</span></div>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <h3 class="font-game text-sm font-bold text-slate-700 mb-2 flex items-center justify-between">
+          <span>Daftar Peserta Lolos Babak Berikutnya</span>
+          <span id="rr-qualifiers-count" class="text-xs text-emerald-600 font-bold">16 Pemain</span>
+        </h3>
+        <div id="rr-qualifiers-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto p-1"></div>
+      </div>
+
+      <div id="rr-action-buttons" class="flex flex-wrap gap-3 justify-center"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       6. LEADERBOARD AKHIR TURNAMEN & HASIL TERPISAH
+  ========================================================== -->
+  <section id="screen-results" class="hidden min-h-screen bg-gradient-to-b from-indigo-700 via-purple-700 to-slate-900 text-white p-4 sm:p-6">
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 bg-amber-400 text-slate-950 font-game font-bold text-xs px-4 py-1.5 rounded-full shadow-lg mb-2">
+          <i class="fas fa-trophy"></i> HASIL AKHIR TURNAMEN 3 BABAK
+        </div>
+        <h1 class="font-game text-3xl sm:text-4xl font-bold">Podium Juara Quiz Stumble!</h1>
+        <p class="text-xs sm:text-sm text-indigo-200 mt-1">Peringkat akhir balapan dan nilai akademik dicatat secara terpisah.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-amber-300"><i class="fas fa-flag-checkered mr-1"></i> Pencapaian Turnamen</span>
+            <span id="res-highest-round" class="text-xs font-bold bg-amber-400/20 text-amber-300 px-2.5 py-0.5 rounded-full">Babak Final</span>
+          </div>
+          <div class="flex items-end justify-between">
+            <div>
+              <div class="font-game text-4xl font-bold text-amber-400">Peringkat #<span id="res-race-rank">1</span></div>
+              <div class="text-xs text-slate-300 mt-1">Waktu Finis Terakhir: <b id="res-race-time">01:12</b></div>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-amber-400/20 flex items-center justify-center text-amber-300 text-2xl">
+              <i class="fas fa-medal"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-emerald-300"><i class="fas fa-graduation-cap mr-1"></i> Nilai Kuis Akademik</span>
+            <span class="text-xs text-slate-300">Akumulasi 3 Babak</span>
+          </div>
+          <div class="flex items-end justify-between">
+            <div>
+              <div class="font-game text-4xl font-bold text-emerald-400"><span id="res-academic-score">90</span> <span class="text-lg">/ 100</span></div>
+              <div class="text-xs text-slate-300 mt-1">Benar: <b id="res-correct-count">27/30</b> • Rata Jawab: <b id="res-avg-ans-time">3.4 dtk</b></div>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-400/20 flex items-center justify-center text-emerald-300 text-2xl">
+              <i class="fas fa-star"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white text-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl mb-6">
+        <h2 class="font-game text-lg font-bold mb-3 flex items-center gap-2">
+          <i class="fas fa-list-ol text-indigo-600"></i> Klasemen Akhir Turnamen
+        </h2>
+        <div id="final-leaderboard-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 justify-center">
+        <button onclick="App.openTeacherRecapDirectly()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+          <i class="fas fa-table"></i> Lihat Rekap Lengkap Guru
+        </button>
+        <button onclick="App.showScreen('screen-home')" class="btn-3d bg-white hover:bg-slate-100 text-slate-900 font-game font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+          <i class="fas fa-redo"></i> Main Turnamen Baru
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       JAVASCRIPT ENGINE (SOUND, STATE, QUIZ, 3D LOBBY & GAME)
+  ========================================================== -->
+  <script>
+    /**
+     * 1. WEB AUDIO SOUND SYNTHESIZER
+     */
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        const btn = document.getElementById('btn-mute-home');
+        if (btn) btn.innerHTML = this.muted ? '<i class="fas fa-volume-mute text-rose-300"></i>' : '<i class="fas fa-volume-up"></i>';
+      },
+      playTone(freq, type = 'sine', duration = 0.15, vol = 0.12) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      jump() { this.playTone(320, 'sine', 0.14, 0.12); setTimeout(() => this.playTone(480, 'sine', 0.12, 0.1), 50); },
+      correct() { this.playTone(523.25, 'triangle', 0.14, 0.15); setTimeout(() => this.playTone(659.25, 'triangle', 0.14, 0.15), 90); setTimeout(() => this.playTone(783.99, 'triangle', 0.25, 0.16), 180); },
+      wrong() { this.playTone(220, 'sawtooth', 0.2, 0.12); setTimeout(() => this.playTone(175, 'sawtooth', 0.28, 0.12), 130); },
+      boost() { this.playTone(440, 'sine', 0.1, 0.12); setTimeout(() => this.playTone(660, 'sine', 0.15, 0.14), 70); setTimeout(() => this.playTone(880, 'sine', 0.25, 0.15), 140); },
+      win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.16), i * 120)); }
+    };
+
+    /**
+     * 2. DATA AVATAR UNIK, TEMA ARENA, & 5 MODE GAME STUMBLE
+     */
+    const AVATARS = [
+      { id: 0, name: 'Ksatria Merah', color: '#ef4444', hex: 0xef4444, accent: 0xfacc15, icon: 'fa-shield-alt' },
+      { id: 1, name: 'Astronot Biru', color: '#3b82f6', hex: 0x3b82f6, accent: 0x38bdf8, icon: 'fa-user-astronaut' },
+      { id: 2, name: 'Ninja Hijau', color: '#10b981', hex: 0x10b981, accent: 0xef4444, icon: 'fa-user-ninja' },
+      { id: 3, name: 'Kucing Oren', color: '#f97316', hex: 0xf97316, accent: 0xfef08a, icon: 'fa-cat' },
+      { id: 4, name: 'Robot Ungu', color: '#8b5cf6', hex: 0x8b5cf6, accent: 0xfacc15, icon: 'fa-robot' },
+      { id: 5, name: 'Dino Kuning', color: '#eab308', hex: 0xeab308, accent: 0x22c55e, icon: 'fa-dragon' },
+      { id: 6, name: 'Panda Pink', color: '#ec4899', hex: 0xec4899, accent: 0xffffff, icon: 'fa-paw' },
+      { id: 7, name: 'Kelinci Tosca', color: '#14b8a6', hex: 0x14b8a6, accent: 0xf472b6, icon: 'fa-rabbit' }
+    ];
+
+    const ARENA_THEMES = {
+      'Taman Pelangi': { sky: 0x38bdf8, fog: 0x7dd3fc, floor: 0xf8fafc, side: 0x22c55e, trim: 0xfacc15 },
+      'Pulau Awan': { sky: 0x60a5fa, fog: 0xbae6fd, floor: 0xe0f2fe, side: 0x38bdf8, trim: 0xffffff },
+      'Gunung Lava': { sky: 0x450a0a, fog: 0x7f1d1d, floor: 0x292524, side: 0xea580c, trim: 0xfacc15 },
+      'Kota Permen': { sky: 0xf472b6, fog: 0xfbcfe8, floor: 0xfff1f2, side: 0xec4899, trim: 0x38bdf8 },
+      'Hutan Rimba': { sky: 0x065f46, fog: 0x10b981, floor: 0xecfdf5, side: 0x15803d, trim: 0xf59e0b }
+    };
+
+    const GAME_MODES = [
+      { id: 'race', name: 'Balapan Rintangan', type: 'race', hint: 'Selesaikan soal di titik poin lalu adu cepat ke garis finis!' },
+      { id: 'tile_fall', name: 'Lantai Runtuh (Hex)', type: 'survival', hint: 'Lantai runtuh saat diinjak! Bertahanlah di atas sampai waktu habis!' },
+      { id: 'block_dash', name: 'Lompat Balok (Dash)', type: 'survival', hint: 'Lompati dinding balok & cari celah agar tidak jatuh!' },
+      { id: 'laser_ring', name: 'Arena Putar & Laser', type: 'survival', hint: 'Lompati palang laser berputar & bertahan di atas ring!' },
+      { id: 'tip_toe', name: 'Lantai Kristal Misteri', type: 'race', hint: 'Injak kaca aman! Jawab kuis benar menyalakan jalur kristal!' }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      { cat: 'Matematika', q: 'Berapakah hasil dari 15 × 6?', opts: ['80', '90', '95', '100'], ans: 1 },
+      { cat: 'IPAS', q: 'Proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari disebut...', opts: ['Respirasi', 'Fotosintesis', 'Adaptasi', 'Evaporasi'], ans: 1 },
+      { cat: 'Bahasa Indonesia', q: 'Sinonim atau persamaan kata dari "Gembira" adalah...', opts: ['Sedih', 'Marah', 'Senang', 'Takut'], ans: 2 },
+      { cat: 'PPKn', q: 'Lambang sila ketiga Pancasila adalah...', opts: ['Bintang', 'Rantai Emas', 'Pohon Beringin', 'Kepala Banteng'], ans: 2 },
+      { cat: 'Matematika', q: 'Bangun datar yang memiliki 3 sisi dan 3 sudut disebut...', opts: ['Persegi', 'Lingkaran', 'Segitiga', 'Trapesium'], ans: 2 },
+      { cat: 'IPAS', q: 'Planet terbesar dalam tata surya kita adalah...', opts: ['Mars', 'Bumi', 'Jupiter', 'Saturnus'], ans: 2 },
+      { cat: 'Matematika', q: '2 jam + 30 menit sama dengan berapa menit?', opts: ['120 menit', '150 menit', '180 menit', '90 menit'], ans: 1 },
+      { cat: 'IPAS', q: 'Hewan yang mengalami metamorfosis sempurna adalah...', opts: ['Kupu-kupu', 'Belalang', 'Kecoak', 'Kucing'], ans: 0 },
+      { cat: 'PPKn', q: 'Semboyan negara Indonesia adalah...', opts: ['Tut Wuri Handayani', 'Bhinneka Tunggal Ika', 'Merdeka atau Mati', 'Bersatu Kita Teguh'], ans: 1 },
+      { cat: 'Matematika', q: 'Hasil dari 144 ÷ 12 adalah...', opts: ['10', '11', '12', '14'], ans: 2 },
+      { cat: 'IPAS', q: 'Perubahan wujud benda dari cair menjadi gas disebut...', opts: ['Membeku', 'Mencair', 'Menguap', 'Menyublim'], ans: 2 },
+      { cat: 'Bahasa Indonesia', q: 'Kalimat yang berisi perintah kepada orang lain diakhiri dengan tanda...', opts: ['Tanya (?)', 'Seru (!)', 'Koma (,)', 'Titik dua (:)'], ans: 1 }
+    ];
+
+    const BOT_NAMES = [
+      'Alya', 'Bima', 'Citra', 'Dani', 'Eka', 'Farhan', 'Gita', 'Hadi', 'Indah', 'Joko',
+      'Kiki', 'Lina', 'Made', 'Nadia', 'Omar', 'Putri', 'Qori', 'Raka', 'Sari', 'Tari',
+      'Umar', 'Vina', 'Wawan', 'Xena', 'Yusuf', 'Zahra', 'Arif', 'Bella', 'Candra', 'Dewi'
+    ];
+
+    const State = {
+      room: {
+        code: 'SD-402',
+        className: 'Kelas 4A',
+        mapName: 'Taman Pelangi',
+        subject: 'Campuran Tematik SD',
+        questionCount: 10,
+        duration: 240
+      },
+      student: {
+        id: 'player-' + Math.random().toString(36).slice(2, 9),
+        name: 'Siswa Juara',
+        avatarId: 0,
+        isHost: false
+      },
+      tournament: {
+        currentRound: 1,
+        roundModes: ['race', 'tile_fall', 'tip_toe'],
+        roundConfigs: {
+          1: { name: 'Babak Awal', badge: 'BABAK 1 • BABAK AWAL', targetQualify: 16, trackLength: 280, speedMult: 1.0, surviveSec: 32 },
+          2: { name: 'Semifinal', badge: 'BABAK 2 • SEMIFINAL', targetQualify: 8, trackLength: 330, speedMult: 1.18, surviveSec: 38 },
+          3: { name: 'Final', badge: 'BABAK 3 • FINAL', targetQualify: 1, trackLength: 380, speedMult: 1.32, surviveSec: 44 }
+        }
+      },
+      players: [],
+      questions: [...DEFAULT_QUESTIONS],
+      gameResults: []
+    };
+
+    /**
+     * 2B. SINKRONISASI REAL-TIME GURU & SISWA LINTAS PERANGKAT (PEERJS + BROADCAST)
+     */
+    const NetSync = {
+      peer: null,
+      hostConn: null,
+      clientConns: new Map(),
+      bc: null,
+      role: 'none',
+      connected: false,
+      syncTimer: null,
+
+      sanitizeCode(code) {
+        return (code || 'SD402').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'SD402';
+      },
+
+      cleanup() {
+        if (this.syncTimer) {
+          clearInterval(this.syncTimer);
+          this.syncTimer = null;
+        }
+        if (this.hostConn) {
+          try { this.hostConn.close(); } catch (e) {}
+          this.hostConn = null;
+        }
+        this.clientConns.forEach(conn => {
+          try { conn.close(); } catch (e) {}
+        });
+        this.clientConns.clear();
+        if (this.peer) {
+          try { this.peer.destroy(); } catch (e) {}
+          this.peer = null;
+        }
+        if (this.bc) {
+          try { this.bc.close(); } catch (e) {}
+          this.bc = null;
+        }
+        this.role = 'none';
+        this.connected = false;
+      },
+
+      updateStatusBadge(text, state = 'ok') {
+        const statusEl = document.getElementById('lobby-net-status');
+        const dotEl = document.getElementById('lobby-net-dot');
+        if (statusEl) {
+          statusEl.textContent = text;
+          statusEl.className = state === 'ok'
+            ? 'text-[11px] font-bold uppercase tracking-wider text-emerald-300'
+            : state === 'warn'
+              ? 'text-[11px] font-bold uppercase tracking-wider text-amber-300'
+              : 'text-[11px] font-bold uppercase tracking-wider text-rose-300';
+        }
+        if (dotEl) {
+          dotEl.className = state === 'ok'
+            ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping'
+            : state === 'warn'
+              ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse'
+              : 'w-2.5 h-2.5 rounded-full bg-rose-400';
+        }
+      },
+
+      hostRoom(roomCode) {
+        this.cleanup();
+        this.role = 'host';
+        State.student.isHost = true;
+        const cleanCode = this.sanitizeCode(roomCode);
+        const peerId = `qsa-v1-room-${cleanCode}`;
+
+        this.updateStatusBadge('Membuka Room Online...', 'warn');
+
+        if (typeof BroadcastChannel !== 'undefined') {
+          this.bc = new BroadcastChannel(peerId);
+          this.bc.onmessage = (ev) => this.handleHostMessage(ev.data, null);
+        }
+
+        if (typeof Peer === 'undefined') {
+          this.connected = true;
+          this.updateStatusBadge('Room Aktif (Mode Lokal)', 'ok');
+          return;
+        }
+
+        try {
+          this.peer = new Peer(peerId, { debug: 0 });
+          this.peer.on('open', () => {
+            this.connected = true;
+            this.updateStatusBadge(`Host Online • Menunggu Siswa (${State.room.code})`, 'ok');
+          });
+          this.peer.on('connection', (conn) => {
+            conn.on('open', () => {
+              this.clientConns.set(conn.peer, conn);
+              this.broadcastState();
+            });
+            conn.on('data', (data) => {
+              this.handleHostMessage(data, conn);
+            });
+            conn.on('close', () => {
+              this.clientConns.delete(conn.peer);
+            });
+          });
+          this.peer.on('error', () => {
+            this.updateStatusBadge('Room Siap (Koneksi Terbatas)', 'warn');
+          });
+        } catch (e) {
+          this.updateStatusBadge('Room Siap (Mode Lokal)', 'warn');
+        }
+
+        this.syncTimer = setInterval(() => {
+          if (this.role === 'host') this.broadcastState();
+        }, 450);
+      },
+
+      joinRoom(roomCode, myPlayerObj) {
+        this.cleanup();
+        this.role = 'client';
+        State.student.isHost = false;
+        const cleanCode = this.sanitizeCode(roomCode);
+        const hostPeerId = `qsa-v1-room-${cleanCode}`;
+
+        this.updateStatusBadge(`Menghubungkan ke Guru (${State.room.code})...`, 'warn');
+
+        if (typeof BroadcastChannel !== 'undefined') {
+          this.bc = new BroadcastChannel(hostPeerId);
+          this.bc.onmessage = (ev) => this.handleClientMessage(ev.data);
+          this.bc.postMessage({ type: 'JOIN', player: myPlayerObj });
+        }
+
+        if (typeof Peer === 'undefined') {
+          this.updateStatusBadge('Mode Offline / Mandiri', 'warn');
+          return;
+        }
+
+        try {
+          this.peer = new Peer(undefined, { debug: 0 });
+          this.peer.on('open', () => {
+            const conn = this.peer.connect(hostPeerId, { reliable: true });
+            this.hostConn = conn;
+
+            conn.on('open', () => {
+              this.connected = true;
+              this.updateStatusBadge(`Terhubung ke Guru (${State.room.code})`, 'ok');
+              UI.toast('Berhasil terhubung ke room guru!', 'success');
+              conn.send({ type: 'JOIN', player: myPlayerObj });
+            });
+
+            conn.on('data', (data) => {
+              this.handleClientMessage(data);
+            });
+
+            conn.on('close', () => {
+              this.connected = false;
+              this.updateStatusBadge('Terputus dari Guru', 'err');
+            });
+
+            conn.on('error', () => {
+              this.updateStatusBadge('Room Guru Belum Dibuka (Mandiri)', 'warn');
+            });
+          });
+
+          this.peer.on('error', () => {
+            this.updateStatusBadge('Room Guru Tidak Ditemukan (Mode Mandiri)', 'warn');
+          });
+        } catch (e) {
+          this.updateStatusBadge('Mode Mandiri', 'warn');
+        }
+
+        this.syncTimer = setInterval(() => {
+          if (this.role === 'client') this.sendClientUpdate();
+        }, 350);
+      },
+
+      sendToHost(payload) {
+        if (this.hostConn && this.hostConn.open) {
+          try { this.hostConn.send(payload); } catch (e) {}
+        }
+        if (this.bc) {
+          try { this.bc.postMessage(payload); } catch (e) {}
+        }
+      },
+
+      broadcastToClients(payload) {
+        this.clientConns.forEach(conn => {
+          if (conn.open) {
+            try { conn.send(payload); } catch (e) {}
+          }
+        });
+        if (this.bc) {
+          try { this.bc.postMessage(payload); } catch (e) {}
+        }
+      },
+
+      sendClientUpdate() {
+        const me = State.players.find(p => p.isMe);
+        if (!me) return;
+        const pos = Lobby3D.running
+          ? { x: Lobby3D.playerState.x, y: Lobby3D.playerState.y, z: Lobby3D.playerState.z }
+          : Game3D.running
+            ? { x: Game3D.playerState.x, y: Game3D.playerState.y, z: Game3D.playerState.z }
+            : { x: 0, y: 0, z: 0 };
+
+        this.sendToHost({
+          type: 'PLAYER_UPDATE',
+          player: {
+            id: me.id,
+            name: me.name,
+            avatarId: me.avatarId,
+            ready: me.ready,
+            x: pos.x,
+            y: pos.y,
+            z: pos.z,
+            correctCount: me.correctCount,
+            answeredCount: me.answeredCount,
+            totalAnswerTime: me.totalAnswerTime,
+            academicScore: me.academicScore,
+            highestRound: me.highestRound,
+            finished: me.finished,
+            finishTime: me.finishTime,
+            roundRank: me.roundRank || 99
+          }
+        });
+      },
+
+      broadcastState() {
+        const me = State.players.find(p => p.isMe);
+        if (me && Lobby3D.running) {
+          me.x = Lobby3D.playerState.x;
+          me.y = Lobby3D.playerState.y;
+          me.z = Lobby3D.playerState.z;
+        } else if (me && Game3D.running) {
+          me.x = Game3D.playerState.x;
+          me.y = Game3D.playerState.y;
+          me.z = Game3D.playerState.z;
+        }
+        this.broadcastToClients({
+          type: 'ROOM_SYNC',
+          room: State.room,
+          questions: State.questions,
+          players: State.players.map(p => ({ ...p, isMe: false }))
+        });
+      },
+
+      handleHostMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'JOIN' && msg.player) {
+          const incoming = { ...msg.player, isMe: false, isBot: false };
+          const existingIdx = State.players.findIndex(p => p.id === incoming.id);
+          if (existingIdx >= 0) {
+            State.players[existingIdx] = { ...State.players[existingIdx], ...incoming };
+          } else {
+            const botIdx = State.players.findIndex(p => p.isBot);
+            if (botIdx >= 0 && State.players.length >= 31) {
+              const removedBot = State.players[botIdx];
+              State.players.splice(botIdx, 1);
+              if (Lobby3D.running) Lobby3D.removeBotFromScene(removedBot.id);
+            }
+            if (State.players.length < 31) {
+              State.players.push(incoming);
+              if (Lobby3D.running) Lobby3D.addBotToScene(incoming);
+              UI.toast(`${incoming.name} bergabung ke room!`, 'success');
+              SoundEngine.playTone(620, 'sine', 0.12, 0.12);
+            }
+          }
+          App.renderLobbyPlayers();
+          this.broadcastState();
+        } else if (msg.type === 'PLAYER_UPDATE' && msg.player) {
+          const target = State.players.find(p => p.id === msg.player.id);
+          if (target) {
+            const prevReady = target.ready;
+            Object.assign(target, msg.player, { isMe: false });
+            if (Lobby3D.running) {
+              Lobby3D.syncRemotePlayer(target);
+              if (prevReady !== target.ready) App.renderLobbyPlayers();
+            }
+            if (Game3D.running) {
+              Game3D.syncRemotePlayer(target);
+            }
+          }
+        }
+      },
+
+      handleClientMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ROOM_SYNC') {
+          if (msg.room) {
+            Object.assign(State.room, msg.room);
+            const titleEl = document.getElementById('lobby-map-title');
+            if (titleEl) titleEl.textContent = `${State.room.mapName} • ${State.room.className}`;
+          }
+          if (Array.isArray(msg.questions) && msg.questions.length > 0) {
+            State.questions = msg.questions;
+          }
+          if (Array.isArray(msg.players)) {
+            const myId = State.student.id;
+            const meLocal = State.players.find(p => p.isMe) || {
+              id: myId,
+              name: State.student.name,
+              avatarId: State.student.avatarId,
+              isMe: true,
+              isBot: false,
+              ready: false,
+              eliminated: false,
+              highestRound: 1,
+              correctCount: 0,
+              answeredCount: 0,
+              totalAnswerTime: 0,
+              academicScore: 0,
+              finished: false,
+              finishTime: 0,
+              rank: 1
+            };
+
+            const remoteOthers = msg.players.filter(p => p.id !== myId).map(p => ({ ...p, isMe: false }));
+            State.players = [meLocal, ...remoteOthers];
+
+            if (Lobby3D.running) {
+              const validIds = new Set(remoteOthers.map(r => r.id));
+              [...Lobby3D.bots].forEach(b => {
+                if (!validIds.has(b.data.id)) Lobby3D.removeBotFromScene(b.data.id);
+              });
+              remoteOthers.forEach(r => {
+                const existing = Lobby3D.bots.find(b => b.data.id === r.id);
+                if (!existing) {
+                  Lobby3D.addBotToScene(r);
+                } else {
+                  Object.assign(existing.data, r);
+                  Lobby3D.syncRemotePlayer(r);
+                }
+              });
+              App.renderLobbyPlayers();
+            }
+
+            if (Game3D.running) {
+              remoteOthers.forEach(r => Game3D.syncRemotePlayer(r));
+            }
+          }
+        } else if (msg.type === 'START_GAME') {
+          if (Array.isArray(msg.roundModes)) State.tournament.roundModes = msg.roundModes;
+          if (msg.room) Object.assign(State.room, msg.room);
+          App.startGameAsClient();
+        }
+      }
+    };
+
+    /**
+     * 4. LOGIKA APLIKASI, LOBBY, & GURU
+     */
+    const App = {
+      init() {
+        this.renderAvatarSelector();
+        this.renderQuestionBank();
+        this.updateHomeRoomInfo();
+      },
+
+      showScreen(screenId) {
+        if (screenId !== 'screen-lobby') Lobby3D.stop();
+        ['screen-home', 'screen-teacher', 'screen-lobby', 'screen-game', 'screen-round-result', 'screen-results'].forEach(id => {
+          document.getElementById(id).classList.add('hidden');
+        });
+        document.getElementById(screenId).classList.remove('hidden');
+      },
+
+      renderAvatarSelector() {
+        const grid = document.getElementById('avatar-grid');
+        grid.innerHTML = AVATARS.map(av => {
+          const selected = av.id === State.student.avatarId;
+          return `
+            <button type="button" onclick="App.selectAvatar(${av.id})"
+              class="p-2 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition ${selected ? 'border-indigo-600 bg-indigo-50 scale-105 shadow-md' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-sm shadow-sm" style="background-color:${av.color}">
+                <i class="fas ${av.icon}"></i>
+              </div>
+              <span class="text-[10px] font-bold text-slate-700 truncate w-full text-center">${av.name.split(' ')[0]}</span>
+            </button>
+          `;
+        }).join('');
+        const current = AVATARS.find(a => a.id === State.student.avatarId);
+        document.getElementById('selected-avatar-label').textContent = current ? current.name : '';
+      },
+
+      selectAvatar(id) {
+        State.student.avatarId = id;
+        SoundEngine.playTone(520, 'sine', 0.08, 0.08);
+        this.renderAvatarSelector();
+      },
+
+      updateHomeRoomInfo() {
+        document.getElementById('home-room-badge').textContent = `Kode: ${State.room.code}`;
+        document.getElementById('home-room-title').textContent = `Turnamen 3 Babak Acak • ${State.room.mapName}`;
+        document.getElementById('home-room-meta').textContent = `${State.room.className} • ${State.room.questionCount} Soal/Babak • 5 Arena Game`;
+        const homeMapSel = document.getElementById('input-student-map');
+        if (homeMapSel) homeMapSel.value = State.room.mapName;
+      },
+
+      getRoundQuestionBatches() {
+        const total = State.room.questionCount || 10;
+        if (total === 15) return [4, 4, 4, 3];
+        if (total === 20) return [5, 5, 5, 5];
+        return [3, 3, 2, 2];
+      },
+
+      changeMapFromHome(mapName) {
+        State.room.mapName = mapName;
+        const cfgMap = document.getElementById('cfg-map');
+        if (cfgMap) cfgMap.value = mapName;
+        this.updateHomeRoomInfo();
+        SoundEngine.playTone(520, 'sine', 0.08, 0.08);
+      },
+
+      joinRoomAsStudent() {
+        SoundEngine.init();
+        const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
+        const nameInput = document.getElementById('input-student-name').value.trim();
+        const selectedMap = document.getElementById('input-student-map').value;
+
+        if (!codeInput) {
+          UI.toast('Masukkan kode room dari gurumu terlebih dahulu!', 'warning');
+          return;
+        }
+        if (!nameInput) {
+          UI.toast('Tulis nama panggilanmu sebelum masuk!', 'warning');
+          return;
+        }
+
+        State.room.code = codeInput;
+        State.room.mapName = selectedMap;
+        State.student.name = nameInput;
+        State.student.isHost = false;
+        this.setupLobbyPlayers(1, false);
+        this.openLobby();
+        NetSync.joinRoom(State.room.code, State.players[0]);
+      },
+
+      setupLobbyPlayers(totalCount = 1, fillWithBots = false) {
+        const players = [{
+          id: State.student.id,
+          name: State.student.name,
+          avatarId: State.student.avatarId,
+          isMe: true,
+          isBot: false,
+          ready: false,
+          eliminated: false,
+          highestRound: 1,
+          correctCount: 0,
+          answeredCount: 0,
+          totalAnswerTime: 0,
+          academicScore: 0,
+          finished: false,
+          finishTime: 0,
+          rank: 1
+        }];
+
+        if (fillWithBots) {
+          const maxBots = Math.min(30, totalCount - 1);
+          for (let i = 0; i < maxBots; i++) {
+            players.push({
+              id: `bot-${i}`,
+              name: BOT_NAMES[i % BOT_NAMES.length],
+              avatarId: (i + 1) % AVATARS.length,
+              isMe: false,
+              isBot: true,
+              ready: Math.random() < 0.45,
+              eliminated: false,
+              highestRound: 1,
+              correctCount: 0,
+              answeredCount: 0,
+              totalAnswerTime: 0,
+              academicScore: 0,
+              finished: false,
+              finishTime: 0,
+              rank: i + 2
+            });
+          }
+        }
+        State.players = players;
+      },
+
+      openLobby() {
+        document.getElementById('lobby-code-badge').textContent = State.room.code;
+        document.getElementById('lobby-map-title').textContent = `${State.room.mapName} • ${State.room.className}`;
+
+        const btnFillBots = document.getElementById('btn-fill-bots');
+        const btnStartMatch = document.getElementById('btn-start-match');
+        if (btnFillBots) btnFillBots.style.display = State.student.isHost ? 'flex' : 'none';
+        if (btnStartMatch) {
+          btnStartMatch.querySelector('span').textContent = State.student.isHost ? 'MULAI PERMAINAN!' : 'MULAI MANDIRI';
+        }
+
+        this.showScreen('screen-lobby');
+        this.renderLobbyPlayers();
+        Lobby3D.start();
+      },
+
+      renderLobbyPlayers() {
+        const total = State.players.length;
+        const readyCount = State.players.filter(p => p.ready).length;
+        const countEl = document.getElementById('lobby-player-count');
+        const readyEl = document.getElementById('lobby-ready-count');
+        if (countEl) countEl.textContent = total;
+        if (readyEl) readyEl.textContent = readyCount;
+
+        const me = State.players.find(p => p.isMe);
+        const btn = document.getElementById('btn-student-ready');
+        const icon = document.getElementById('btn-ready-icon');
+        const txt = document.getElementById('btn-ready-text');
+        if (btn && me) {
+          if (me.ready) {
+            btn.className = 'btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-game text-base sm:text-lg font-bold px-6 py-3.5 rounded-2xl border-2 border-white flex items-center gap-2 shadow-xl';
+            icon.className = 'fas fa-check-circle';
+            txt.textContent = 'SUDAH SIAP ✓';
+          } else {
+            btn.className = 'btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-game text-base sm:text-lg font-bold px-6 py-3.5 rounded-2xl border-2 border-white flex items-center gap-2 shadow-xl';
+            icon.className = 'fas fa-hand-paper';
+            txt.textContent = 'SAYA SIAP!';
+          }
+        }
+      },
+
+      fillLobbyBots() {
+        if (State.players.length >= 31) {
+          UI.toast('Room sudah penuh maksimal 31 pemain!', 'info');
+          return;
+        }
+        const currentLen = State.players.length;
+        for (let i = currentLen - 1; i < 30; i++) {
+          const newBot = {
+            id: `bot-${i}`,
+            name: BOT_NAMES[i % BOT_NAMES.length],
+            avatarId: (i + 1) % AVATARS.length,
+            isMe: false,
+            isBot: true,
+            ready: Math.random() < 0.6,
+            eliminated: false,
+            highestRound: 1,
+            correctCount: 0,
+            answeredCount: 0,
+            totalAnswerTime: 0,
+            academicScore: 0,
+            finished: false,
+            finishTime: 0,
+            rank: i + 2
+          };
+          State.players.push(newBot);
+          if (Lobby3D.running) Lobby3D.addBotToScene(newBot);
+        }
+        SoundEngine.boost();
+        this.renderLobbyPlayers();
+        if (NetSync.role === 'host') NetSync.broadcastState();
+        UI.toast('31 pemain berhasil berkumpul di plaza lobby!', 'success');
+      },
+
+      leaveLobby() {
+        NetSync.cleanup();
+        Lobby3D.stop();
+        this.showScreen('screen-home');
+      },
+
+      openTeacherDashboard() {
+        document.getElementById('teacher-room-code-display').textContent = State.room.code;
+        this.renderQuestionBank();
+        this.renderTeacherRecap();
+        this.showScreen('screen-teacher');
+      },
+
+      openTeacherRecapDirectly() {
+        this.openTeacherDashboard();
+        this.switchTeacherTab('recap');
+      },
+
+      switchTeacherTab(tab) {
+        ['room', 'questions', 'recap'].forEach(t => {
+          document.getElementById(`teacher-tab-${t}`).classList.add('hidden');
+          const btn = document.getElementById(`tab-btn-${t}`);
+          btn.classList.remove('bg-indigo-600', 'text-white');
+          btn.classList.add('bg-white', 'text-slate-600');
+        });
+        document.getElementById(`teacher-tab-${tab}`).classList.remove('hidden');
+        const activeBtn = document.getElementById(`tab-btn-${tab}`);
+        activeBtn.classList.remove('bg-white', 'text-slate-600');
+        activeBtn.classList.add('bg-indigo-600', 'text-white');
+
+        if (tab === 'recap') this.renderTeacherRecap();
+      },
+
+      regenerateRoomCode() {
+        const num = Math.floor(100 + Math.random() * 899);
+        State.room.code = `SD-${num}`;
+        document.getElementById('teacher-room-code-display').textContent = State.room.code;
+        document.getElementById('input-room-code').value = State.room.code;
+        this.updateHomeRoomInfo();
+        UI.toast(`Kode room baru dibuat: ${State.room.code}`, 'success');
+      },
+
+      teacherCreateAndOpenLobby() {
+        State.room.className = document.getElementById('cfg-class').value;
+        State.room.mapName = document.getElementById('cfg-map').value;
+        State.room.subject = document.getElementById('cfg-subject').value;
+        State.room.questionCount = parseInt(document.getElementById('cfg-qcount').value, 10);
+        State.room.duration = parseInt(document.getElementById('cfg-duration').value, 10);
+        this.updateHomeRoomInfo();
+
+        State.student.name = 'Guru (Host)';
+        State.student.isHost = true;
+        this.setupLobbyPlayers(1, false);
+        this.openLobby();
+        NetSync.hostRoom(State.room.code);
+        UI.toast(`Room ${State.room.code} dibuka! Siswa sekarang bisa masuk dari HP mereka.`, 'success');
+      },
+
+      toggleAddQuestionForm() {
+        document.getElementById('add-question-form').classList.toggle('hidden');
+      },
+
+      saveNewQuestion() {
+        const cat = document.getElementById('new-q-cat').value.trim() || 'Tematik SD';
+        const q = document.getElementById('new-q-text').value.trim();
+        const opts = [
+          document.getElementById('new-q-opt0').value.trim(),
+          document.getElementById('new-q-opt1').value.trim(),
+          document.getElementById('new-q-opt2').value.trim(),
+          document.getElementById('new-q-opt3').value.trim()
+        ];
+        const ans = parseInt(document.getElementById('new-q-ans').value, 10);
+
+        if (!q || opts.some(o => !o)) {
+          UI.toast('Lengkapi pertanyaan dan semua opsi A, B, C, D!', 'warning');
+          return;
+        }
+        State.questions.unshift({ cat, q, opts, ans });
+        this.renderQuestionBank();
+        document.getElementById('add-question-form').classList.add('hidden');
+        ['new-q-cat', 'new-q-text', 'new-q-opt0', 'new-q-opt1', 'new-q-opt2', 'new-q-opt3'].forEach(id => document.getElementById(id).value = '');
+        UI.toast('Soal baru berhasil ditambahkan ke bank soal!', 'success');
+      },
+
+      renderQuestionBank() {
+        document.getElementById('q-bank-count').textContent = State.questions.length;
+        const container = document.getElementById('question-list-container');
+        const letters = ['A', 'B', 'C', 'D'];
+        container.innerHTML = State.questions.map((item, idx) => `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full">${item.cat}</span>
+              <span class="text-[11px] font-bold text-emerald-700">Kunci: ${letters[item.ans]}</span>
+            </div>
+            <p class="font-semibold text-sm text-slate-800 mb-2">${idx + 1}. ${item.q}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+              ${item.opts.map((o, i) => `
+                <div class="px-2.5 py-1 rounded-lg border ${i === item.ans ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-800' : 'bg-white border-slate-200 text-slate-600'}">
+                  ${letters[i]}. ${o}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      },
+
+      getQualifyQuota(roundNum, activeCount) {
+        if (roundNum === 1) return Math.min(16, Math.max(4, Math.ceil(activeCount / 2)));
+        if (roundNum === 2) return Math.min(8, Math.max(2, Math.ceil(activeCount / 2)));
+        return 1;
+      },
+
+      startGame() {
+        if (!State.student.isHost && State.players.length < 4) {
+          this.fillLobbyBots();
+        }
+
+        Lobby3D.stop();
+        SoundEngine.init();
+        State.tournament.currentRound = 1;
+
+        const shuffledModes = [...GAME_MODES];
+        for (let i = shuffledModes.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledModes[i], shuffledModes[j]] = [shuffledModes[j], shuffledModes[i]];
+        }
+        State.tournament.roundModes = [
+          shuffledModes[0].id,
+          shuffledModes[1].id,
+          shuffledModes[2].id
+        ];
+
+        if (NetSync.role === 'host') {
+          NetSync.broadcastToClients({
+            type: 'START_GAME',
+            roundModes: State.tournament.roundModes,
+            room: State.room
+          });
+        }
+
+        this.resetTournamentStatsAndBegin();
+      },
+
+      startGameAsClient() {
+        Lobby3D.stop();
+        SoundEngine.init();
+        State.tournament.currentRound = 1;
+        this.resetTournamentStatsAndBegin();
+      },
+
+      resetTournamentStatsAndBegin() {
+        const qPerRound = State.room.questionCount || 10;
+        State.players.forEach((p, idx) => {
+          p.eliminated = false;
+          p.highestRound = 1;
+          p.correctCount = 0;
+          p.answeredCount = 0;
+          p.totalAnswerTime = 0;
+          p.academicScore = 0;
+          p.finished = false;
+          p.finishTime = 0;
+          p.rank = idx + 1;
+        });
+
+        document.getElementById('hud-q-total').textContent = String(qPerRound);
+        document.getElementById('hud-q-answered').textContent = '0';
+        document.getElementById('hud-quiz-score').textContent = '0';
+
+        this.startRound(1);
+      },
+
+      startRound(roundNum) {
+        State.tournament.currentRound = roundNum;
+        const rCfg = State.tournament.roundConfigs[roundNum] || State.tournament.roundConfigs[1];
+        const modeId = State.tournament.roundModes[roundNum - 1] || 'race';
+        const modeObj = GAME_MODES.find(m => m.id === modeId) || GAME_MODES[0];
+        const activePlayers = State.players.filter(p => !p.eliminated);
+        const quota = this.getQualifyQuota(roundNum, activePlayers.length);
+        const qPerRound = State.room.questionCount || 10;
+
+        activePlayers.forEach(p => {
+          p.finished = false;
+          p.finishTime = 0;
+          p.finishOrder = 0;
+          p.fallOrder = 0;
+          p.highestRound = roundNum;
+        });
+
+        SoundEngine.boost();
+        this.showScreen('screen-game');
+
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setText('hud-round-label', rCfg.badge);
+        setText('hud-mode-name', `🎲 ${modeObj.name}`);
+        setText('hud-round-quota', roundNum === 3 ? 'Perebutan Juara 1!' : `Lolos: Top ${quota}`);
+        setText('hud-active-total', activePlayers.length);
+        setText('hud-q-answered', '0');
+        setText('hud-q-total', String(qPerRound));
+        setText('hud-objective-hint', modeObj.hint);
+
+        const progIcon = document.getElementById('hud-progress-icon');
+        if (progIcon) {
+          progIcon.className = modeObj.type === 'survival'
+            ? 'fas fa-hourglass-half text-amber-300 text-[10px]'
+            : 'fas fa-flag-checkered text-amber-300 text-[10px]';
+        }
+
+        UI.toast(`${rCfg.badge}: Permainan Acak -> ${modeObj.name}!`, 'info');
+        Game3D.start(roundNum, modeId);
+      },
+
+      exitGameEarly() {
+        NetSync.cleanup();
+        QuizEngine.reset();
+        Game3D.stop();
+        this.showScreen('screen-home');
+      },
+
+      completeCurrentRound() {
+        const liveStandings = Game3D.getRoundStandings();
+        const elapsedRoundTime = Game3D.elapsedTime;
+        QuizEngine.reset();
+        Game3D.stop();
+
+        const roundNum = State.tournament.currentRound;
+        const activePlayers = State.players.filter(p => !p.eliminated);
+        const qPerRound = State.room.questionCount || 10;
+        const totalQuestionsAccumulated = roundNum * qPerRound;
+
+        const rankMap = new Map();
+        liveStandings.forEach((entry, idx) => {
+          rankMap.set(entry.id, idx + 1);
+        });
+
+        activePlayers.forEach(p => {
+          if (!p.isMe && p.isBot !== false) {
+            const newCorrect = Math.round(qPerRound * (0.55 + Math.random() * 0.42));
+            p.answeredCount += qPerRound;
+            p.correctCount += newCorrect;
+            p.totalAnswerTime += +(qPerRound * (3.0 + Math.random() * 2.8)).toFixed(1);
+            p.academicScore = Math.round((p.correctCount / totalQuestionsAccumulated) * 100);
+          } else {
+            p.academicScore = totalQuestionsAccumulated > 0 ? Math.round((p.correctCount / totalQuestionsAccumulated) * 100) : 0;
+          }
+
+          const finalRank = rankMap.get(p.id) || 99;
+          p.roundRank = finalRank;
+          if (!p.finished) {
+            p.finished = true;
+            p.finishTime = +(elapsedRoundTime + finalRank * 0.25).toFixed(3);
+          }
+        });
+
+        const sortedRound = [...activePlayers].sort((a, b) => a.roundRank - b.roundRank);
+        sortedRound.forEach((p, idx) => {
+          p.roundRank = idx + 1;
+          p.finishTime = +(elapsedRoundTime + idx * 0.25).toFixed(3);
+        });
+
+        if (roundNum === 3) {
+          this.finalizeTournament(sortedRound);
+          return;
+        }
+
+        const quota = this.getQualifyQuota(roundNum, sortedRound.length);
+        sortedRound.forEach((p, idx) => {
+          if (idx >= quota) p.eliminated = true;
+        });
+
+        this.showRoundResultScreen(roundNum, sortedRound, quota);
+      },
+
+      showRoundResultScreen(roundNum, sortedRound, quota) {
+        const rCfg = State.tournament.roundConfigs[roundNum];
+        const nextRoundName = roundNum === 1 ? 'SEMIFINAL' : 'BABAK FINAL';
+        const me = sortedRound.find(p => p.isMe);
+        const isQualified = me && !me.eliminated;
+
+        if (isQualified) SoundEngine.win();
+        else SoundEngine.wrong();
+
+        this.showScreen('screen-round-result');
+
+        document.getElementById('rr-badge').textContent = `HASIL ${rCfg.badge}`;
+        document.getElementById('rr-rank').textContent = me ? me.roundRank : '-';
+        document.getElementById('rr-quota').textContent = quota;
+        document.getElementById('rr-quiz-score').textContent = me ? me.academicScore : 0;
+
+        const iconBox = document.getElementById('rr-status-icon');
+        const titleEl = document.getElementById('rr-title');
+        const subEl = document.getElementById('rr-subtitle');
+
+        if (isQualified) {
+          iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-2 shadow-inner';
+          iconBox.innerHTML = '<i class="fas fa-check-circle"></i>';
+          titleEl.className = 'font-game text-2xl sm:text-3xl font-bold text-emerald-600';
+          titleEl.textContent = `SELAMAT! KAMU LOLOS KE ${nextRoundName}!`;
+          subEl.textContent = `Kamu menempati peringkat #${me.roundRank} dari ${sortedRound.length} peserta.`;
+        } else {
+          iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mb-2 shadow-inner';
+          iconBox.innerHTML = '<i class="fas fa-times-circle"></i>';
+          titleEl.className = 'font-game text-2xl sm:text-3xl font-bold text-rose-600';
+          titleEl.textContent = `YAH, KAMU TERELIMINASI DI ${rCfg.name.toUpperCase()}!`;
+          subEl.textContent = `Kamu berada di peringkat #${me.roundRank} (kuota lolos ${quota} besar).`;
+        }
+
+        const qualifiers = sortedRound.slice(0, quota);
+        document.getElementById('rr-qualifiers-count').textContent = `${qualifiers.length} Pemain Lolos`;
+        document.getElementById('rr-qualifiers-grid').innerHTML = qualifiers.map((p, idx) => {
+          const av = AVATARS[p.avatarId] || AVATARS[0];
+          return `
+            <div class="flex items-center gap-2 p-2 rounded-xl border ${p.isMe ? 'bg-amber-50 border-amber-400 font-bold' : 'bg-slate-50 border-slate-200'}">
+              <span class="text-xs font-game font-bold text-slate-500">#${idx + 1}</span>
+              <div class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-[10px] shrink-0" style="background-color:${av.color}">
+                <i class="fas ${av.icon}"></i>
+              </div>
+              <span class="text-xs truncate text-slate-800">${p.name}</span>
+            </div>
+          `;
+        }).join('');
+
+        const actionsDiv = document.getElementById('rr-action-buttons');
+        if (isQualified) {
+          actionsDiv.innerHTML = `
+            <button onclick="App.startRound(${roundNum + 1})" class="btn-3d bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-game text-base sm:text-lg font-bold px-8 py-3.5 rounded-2xl flex items-center gap-2">
+              <i class="fas fa-forward"></i> LANJUT KE ${nextRoundName}
+            </button>
+          `;
+        } else {
+          actionsDiv.innerHTML = `
+            <button onclick="App.simulateRemainingTournament()" class="btn-3d bg-indigo-600 hover:bg-indigo-500 text-white font-game font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+              <i class="fas fa-fast-forward"></i> Simulasikan Hingga Final
+            </button>
+            <button onclick="App.showScreen('screen-home')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-3 rounded-2xl text-sm">
+              Kembali ke Beranda
+            </button>
+          `;
+        }
+      },
+
+      simulateRemainingTournament() {
+        let r = State.tournament.currentRound + 1;
+        const qPerRound = State.room.questionCount || 10;
+        while (r <= 3) {
+          const active = State.players.filter(p => !p.eliminated);
+          const totalQSoFar = r * qPerRound;
+          active.forEach(p => {
+            p.highestRound = r;
+            p.finishTime = +(40 + Math.random() * 25).toFixed(1);
+            p.answeredCount += qPerRound;
+            p.correctCount += Math.round(qPerRound * (0.6 + Math.random() * 0.35));
+            p.academicScore = Math.round((p.correctCount / totalQSoFar) * 100);
+          });
+          active.sort((a, b) => a.finishTime - b.finishTime);
+          if (r < 3) {
+            const q = this.getQualifyQuota(r, active.length);
+            active.forEach((p, idx) => { if (idx >= q) p.eliminated = true; });
+          } else {
+            this.finalizeTournament(active);
+            return;
+          }
+          r++;
+        }
+      },
+
+      finalizeTournament(finalistsSorted) {
+        SoundEngine.win();
+
+        const allSorted = [...State.players].sort((a, b) => {
+          if (b.highestRound !== a.highestRound) return b.highestRound - a.highestRound;
+          if ((a.roundRank || 99) !== (b.roundRank || 99)) return (a.roundRank || 99) - (b.roundRank || 99);
+          return a.finishTime - b.finishTime;
+        });
+
+        allSorted.forEach((p, idx) => {
+          p.rank = idx + 1;
+        });
+        State.gameResults = allSorted;
+
+        const roundNames = { 1: 'Babak Awal', 2: 'Semifinal', 3: 'Babak Final' };
+        const me = allSorted.find(p => p.isMe);
+        const totalQ = Math.max(State.room.questionCount || 10, me.answeredCount);
+
+        document.getElementById('res-race-rank').textContent = me.rank;
+        document.getElementById('res-highest-round').textContent = roundNames[me.highestRound] || 'Babak Awal';
+        document.getElementById('res-race-time').textContent = this.formatSeconds(me.finishTime);
+        document.getElementById('res-academic-score').textContent = me.academicScore;
+        document.getElementById('res-correct-count').textContent = `${me.correctCount}/${totalQ}`;
+        const avgT = me.answeredCount > 0 ? (me.totalAnswerTime / me.answeredCount).toFixed(1) : '0.0';
+        document.getElementById('res-avg-ans-time').textContent = `${avgT} dtk`;
+
+        const listEl = document.getElementById('final-leaderboard-list');
+        listEl.innerHTML = allSorted.map(p => {
+          const av = AVATARS[p.avatarId] || AVATARS[0];
+          const medalColor = p.rank === 1 ? 'bg-amber-400 text-slate-950' : p.rank === 2 ? 'bg-slate-300 text-slate-900' : p.rank === 3 ? 'bg-orange-300 text-slate-950' : 'bg-slate-100 text-slate-600';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-2xl border ${p.isMe ? 'bg-indigo-50 border-indigo-400' : 'bg-slate-50 border-slate-200'}">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl ${medalColor} font-game font-bold text-sm flex items-center justify-center">#${p.rank}</span>
+                <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs" style="background-color:${av.color}">
+                  <i class="fas ${av.icon}"></i>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-slate-800">${p.name} ${p.isMe ? '<span class="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full ml-1">Kamu</span>' : ''}</div>
+                  <div class="text-[11px] text-slate-500">${roundNames[p.highestRound]} • Nilai Kuis: <b class="text-emerald-600">${p.academicScore}</b></div>
+                </div>
+              </div>
+              <div class="font-game font-bold text-xs sm:text-sm text-slate-700">${this.formatSeconds(p.finishTime)}</div>
+            </div>
+          `;
+        }).join('');
+
+        this.showScreen('screen-results');
+      },
+
+      renderTeacherRecap() {
+        const list = State.gameResults.length ? State.gameResults : State.players;
+        const roundNames = { 1: 'Babak Awal', 2: 'Semifinal', 3: 'Babak Final' };
+        if (!list.length) {
+          document.getElementById('recap-table-body').innerHTML = `
+            <tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada sesi permainan selesai. Mulai permainan dari lobby untuk melihat rekap otomatis.</td></tr>
+          `;
+          return;
+        }
+        const tbody = document.getElementById('recap-table-body');
+        tbody.innerHTML = list.map(p => {
+          const avgAns = p.answeredCount > 0 ? (p.totalAnswerTime / p.answeredCount).toFixed(1) : '4.0';
+          const hRound = roundNames[p.highestRound || 1];
+          const pTotalQ = Math.max(State.room.questionCount || 10, p.answeredCount || 10);
+          return `
+            <tr class="${p.isMe ? 'bg-indigo-50/60 font-semibold' : 'hover:bg-slate-50'}">
+              <td class="py-2.5 px-3 text-slate-800">${p.name}</td>
+              <td class="py-2.5 px-3 text-center bg-emerald-50/40 font-game font-bold text-emerald-700">${p.academicScore || 0}</td>
+              <td class="py-2.5 px-3 text-center bg-emerald-50/40 text-slate-600">${p.correctCount}/${pTotalQ}</td>
+              <td class="py-2.5 px-3 text-center bg-emerald-50/40 text-slate-600">${avgAns} dtk</td>
+              <td class="py-2.5 px-3 text-center bg-amber-50/40 font-bold text-indigo-700">${hRound}</td>
+              <td class="py-2.5 px-3 text-center bg-amber-50/40 font-game font-bold text-amber-700">#${p.rank}</td>
+            </tr>
+          `;
+        }).join('');
+      },
+
+      copyRecapReport() {
+        const list = State.gameResults.length ? State.gameResults : State.players;
+        const roundNames = { 1: 'Babak Awal', 2: 'Semifinal', 3: 'Babak Final' };
+        const lines = [
+          `REKAP HASIL QUIZ STUMBLE ADVENTURE - ${State.room.className} (Room: ${State.room.code})`,
+          `Nama Siswa | Nilai Akademik | Benar | Babak Tertinggi | Peringkat Akhir`,
+          ...list.map(p => `${p.name} | ${p.academicScore} | ${p.correctCount}/${Math.max(10, p.answeredCount || 10)} | ${roundNames[p.highestRound || 1]} | #${p.rank}`)
+        ];
+        const temp = document.createElement('textarea');
+        temp.value = lines.join('\n');
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        UI.toast('Laporan rekap berhasil disalin ke clipboard!', 'success');
+      },
+
+      formatSeconds(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+    };
+
+    /**
+     * 5. QUIZ ENGINE (SOAL TERSTRUKTUR PER TITIK POIN + TIMER + BOOST)
+     */
+    const QuizEngine = {
+      active: false,
+      currentQuestion: null,
+      questionIndex: 0,
+      roundAnswered: 0,
+      stageLabel: 'Soal Pembuka',
+      batchTotal: 3,
+      batchCurrent: 0,
+      onBatchComplete: null,
+      timeLeft: 15,
+      maxTime: 15,
+      startTimeStamp: 0,
+      timerInterval: null,
+      nextStepTimeout: null,
+
+      reset() {
+        this.active = false;
+        this.roundAnswered = 0;
+        this.batchTotal = 3;
+        this.batchCurrent = 0;
+        this.onBatchComplete = null;
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+        if (this.nextStepTimeout) {
+          clearTimeout(this.nextStepTimeout);
+          this.nextStepTimeout = null;
+        }
+        const modal = document.getElementById('quiz-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      },
+
+      triggerStageBatch(stageLabel, count, onComplete = null) {
+        if (this.active) return;
+        this.stageLabel = stageLabel;
+        this.batchTotal = count;
+        this.batchCurrent = 0;
+        this.onBatchComplete = onComplete;
+        this.showNextInBatch();
+      },
+
+      showNextInBatch() {
+        this.batchCurrent += 1;
+        this.active = true;
+
+        const qList = State.questions;
+        this.currentQuestion = qList[this.questionIndex % qList.length];
+        this.questionIndex++;
+
+        this.timeLeft = this.maxTime;
+        this.startTimeStamp = performance.now();
+
+        const modal = document.getElementById('quiz-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        document.getElementById('quiz-trigger-badge').innerHTML = `<i class="fas fa-flag mr-1"></i> ${this.stageLabel}`;
+        document.getElementById('quiz-batch-badge').textContent = `Soal ${this.batchCurrent} / ${this.batchTotal}`;
+        document.getElementById('quiz-category-badge').textContent = this.currentQuestion.cat;
+        document.getElementById('quiz-question-text').textContent = this.currentQuestion.q;
+
+        const fb = document.getElementById('quiz-feedback-box');
+        fb.classList.add('hidden');
+
+        const optsContainer = document.getElementById('quiz-options-container');
+        const letters = ['A', 'B', 'C', 'D'];
+        optsContainer.innerHTML = this.currentQuestion.opts.map((opt, idx) => `
+          <button type="button" onclick="QuizEngine.submitAnswer(${idx})"
+            class="quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-semibold text-sm sm:text-base text-slate-800 flex items-center gap-3 transition">
+            <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-game font-bold flex items-center justify-center shrink-0">${letters[idx]}</span>
+            <span>${opt}</span>
+          </button>
+        `).join('');
+
+        this.updateTimerUI();
+        if (this.timerInterval) clearInterval(this.timerInterval);
+        this.timerInterval = setInterval(() => {
+          this.timeLeft -= 0.1;
+          if (this.timeLeft <= 0) {
+            this.timeLeft = 0;
+            this.submitAnswer(-1);
+          }
+          this.updateTimerUI();
+        }, 100);
+      },
+
+      updateTimerUI() {
+        document.getElementById('quiz-timer-text').textContent = `${Math.ceil(this.timeLeft)} dtk`;
+        const pct = Math.max(0, (this.timeLeft / this.maxTime) * 100);
+        document.getElementById('quiz-timer-bar').style.width = `${pct}%`;
+      },
+
+      submitAnswer(selectedIdx) {
+        if (!this.active) return;
+        clearInterval(this.timerInterval);
+
+        const elapsed = Math.min(this.maxTime, (performance.now() - this.startTimeStamp) / 1000);
+        const isCorrect = selectedIdx === this.currentQuestion.ans;
+        const isFast = isCorrect && elapsed <= 5.0;
+
+        const btns = document.querySelectorAll('.quiz-opt-btn');
+        btns.forEach((b, idx) => {
+          b.disabled = true;
+          if (idx === this.currentQuestion.ans) {
+            b.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+          } else if (idx === selectedIdx && !isCorrect) {
+            b.classList.add('bg-rose-100', 'border-rose-500', 'text-rose-900');
+          }
+        });
+
+        this.roundAnswered += 1;
+        const me = State.players.find(p => p.isMe);
+        if (me) {
+          me.answeredCount += 1;
+          me.totalAnswerTime += elapsed;
+          if (isCorrect) me.correctCount += 1;
+          const qPerRound = State.room.questionCount || 10;
+          const totalQSoFar = State.tournament.currentRound * qPerRound;
+          const currentAcademic = Math.round((me.correctCount / totalQSoFar) * 100);
+          document.getElementById('hud-q-answered').textContent = this.roundAnswered;
+          document.getElementById('hud-quiz-score').textContent = currentAcademic;
+        }
+
+        const fb = document.getElementById('quiz-feedback-box');
+        fb.classList.remove('hidden');
+
+        const isLastInBatch = this.batchCurrent >= this.batchTotal;
+
+        if (isCorrect) {
+          SoundEngine.correct();
+          fb.className = 'mt-4 p-3 rounded-2xl text-center font-bold text-sm bg-emerald-100 text-emerald-800 border border-emerald-300';
+          const bonusText = isLastInBatch
+            ? (Game3D.gameMode === 'tip_toe' ? 'Semua soal selesai! Jalur Kristal menyala & Turbo Boost!' : 'Semua soal selesai! Turbo Boost siap melesat!')
+            : 'BENAR! Lanjut soal berikutnya...';
+          fb.innerHTML = `<i class="fas fa-bolt text-amber-500 mr-1"></i> ${bonusText}`;
+        } else {
+          SoundEngine.wrong();
+          fb.className = 'mt-4 p-3 rounded-2xl text-center font-bold text-sm bg-rose-100 text-rose-800 border border-rose-300';
+          fb.innerHTML = selectedIdx === -1
+            ? '<i class="fas fa-clock mr-1"></i> Waktu habis!'
+            : '<i class="fas fa-times-circle mr-1"></i> Jawaban kurang tepat!';
+        }
+
+        this.nextStepTimeout = setTimeout(() => {
+          this.nextStepTimeout = null;
+          if (!isLastInBatch) {
+            this.showNextInBatch();
+          } else {
+            this.active = false;
+            const modal = document.getElementById('quiz-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (isCorrect) {
+              Game3D.activateBoost(isFast ? 4.5 : 3.5);
+            }
+            if (typeof this.onBatchComplete === 'function') {
+              const cb = this.onBatchComplete;
+              this.onBatchComplete = null;
+              cb();
+            }
+          }
+        }, 900);
+      }
+    };
+
+    /**
+     * 6. MESIN GAME 3D (THREE.JS: 8 KARAKTER UNIK, 5 ARENA GAME, FISIKA PADAT)
+     */
+    const Game3D = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      animId: null,
+      running: false,
+      clock: null,
+      elapsedTime: 0,
+      remainingTime: 180,
+      maxRoundTime: 40,
+
+      phase: 'countdown',
+      countdownInterval: null,
+      stageTriggers: { cp1: false, cp2: false, finishPoint: false },
+
+      gameMode: 'race',
+      trackLength: 280,
+      trackWidth: 16,
+
+      playerMesh: null,
+      playerTagEl: null,
+      playerState: {
+        x: 0, y: 0, z: 4,
+        vx: 0, vy: 0, vz: 0,
+        respawnX: 0, respawnZ: 4,
+        grounded: true,
+        boostTimer: 0,
+        stunTimer: 0,
+        fallen: false
+      },
+      bots: [],
+      obstacles: [],
+      checkpoints: [],
+      finishCounter: 0,
+      fallCounter: 0,
+
+      fallingTiles: [],
+      dashWaves: [],
+      dashSpawnTimer: 0,
+      laserBeams: [],
+      tipToeTiles: [],
+
+      input: { x: 0, z: 0, jump: false },
+      keys: {},
+      roundSpeedMult: 1.0,
+      controlsBound: false,
+      draggingStick: false,
+
+      isSurvivalMode() {
+        return ['tile_fall', 'block_dash', 'laser_ring'].includes(this.gameMode);
+      },
+
+      start(roundNum = 1, modeId = 'race') {
+        this.stop();
+        QuizEngine.reset();
+
+        this.gameMode = modeId || 'race';
+        this.finishCounter = 0;
+        this.fallCounter = 0;
+        const rCfg = State.tournament.roundConfigs[roundNum] || State.tournament.roundConfigs[1];
+        this.trackLength = this.gameMode === 'tip_toe' ? 220 : rCfg.trackLength;
+        this.roundSpeedMult = rCfg.speedMult;
+        this.stageTriggers = { cp1: false, cp2: false, finishPoint: false };
+
+        const container = document.getElementById('game-canvas-container');
+        container.innerHTML = '';
+
+        this.scene = new THREE.Scene();
+        this.clock = new THREE.Clock();
+        this.elapsedTime = 0;
+        this.maxRoundTime = this.isSurvivalMode() ? rCfg.surviveSec : Math.floor(State.room.duration / 2);
+        this.remainingTime = this.maxRoundTime;
+
+        const width = container.clientWidth || window.innerWidth;
+        const height = container.clientHeight || window.innerHeight;
+        this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 500);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer.setSize(width, height);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        container.appendChild(this.renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444466, 0.95);
+        hemiLight.position.set(0, 50, 0);
+        this.scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(20, 40, 25);
+        dirLight.castShadow = true;
+        this.scene.add(dirLight);
+
+        const startZ = this.isSurvivalMode() ? 0 : 4;
+        this.playerState = {
+          x: 0, y: 0, z: startZ,
+          vx: 0, vy: 0, vz: 0,
+          respawnX: 0, respawnZ: startZ,
+          grounded: true,
+          boostTimer: 0,
+          stunTimer: 0,
+          fallen: false
+        };
+        document.getElementById('hud-boost-banner').classList.add('hidden');
+
+        this.buildArena();
+        this.spawnPlayerAndBots();
+        this.bindControls();
+
+        this.running = true;
+        this.beginPreRoundCountdown(roundNum);
+        this.loop();
+      },
+
+      beginPreRoundCountdown(roundNum) {
+        this.phase = 'countdown';
+        const overlay = document.getElementById('countdown-overlay');
+        const numEl = document.getElementById('countdown-number');
+        const subEl = document.getElementById('countdown-subtitle');
+        const rCfg = State.tournament.roundConfigs[roundNum] || State.tournament.roundConfigs[1];
+        const modeObj = GAME_MODES.find(m => m.id === this.gameMode) || GAME_MODES[0];
+        const batches = App.getRoundQuestionBatches();
+
+        subEl.textContent = `${rCfg.badge} • ${modeObj.name.toUpperCase()}`;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+
+        const steps = ['SIAP...', '1', '2', '3!'];
+        let idx = 0;
+        numEl.textContent = steps[0];
+        SoundEngine.playTone(440, 'sine', 0.12, 0.12);
+
+        if (this.countdownInterval) clearInterval(this.countdownInterval);
+        this.countdownInterval = setInterval(() => {
+          idx++;
+          if (idx < steps.length) {
+            numEl.textContent = steps[idx];
+            SoundEngine.playTone(idx === 3 ? 660 : 480, 'sine', 0.14, 0.14);
+          } else {
+            clearInterval(this.countdownInterval);
+            this.countdownInterval = null;
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+
+            this.phase = 'start_quiz';
+            QuizEngine.triggerStageBatch('Soal Start (Wajib)', batches[0], () => {
+              this.phase = 'playing';
+              UI.toast('AYO LARI! Kejar Titik Poin & Garis Finis!', 'success');
+            });
+          }
+        }, 750);
+      },
+
+      stop() {
+        this.running = false;
+        this.draggingStick = false;
+        this.input = { x: 0, z: 0, jump: false };
+        this.keys = {};
+        if (this.animId) cancelAnimationFrame(this.animId);
+        if (this.countdownInterval) {
+          clearInterval(this.countdownInterval);
+          this.countdownInterval = null;
+        }
+        const overlay = document.getElementById('countdown-overlay');
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+        }
+        if (this.renderer) {
+          this.renderer.dispose();
+          this.renderer = null;
+        }
+        const tagLayer = document.getElementById('nametags-layer');
+        if (tagLayer) tagLayer.innerHTML = '';
+      },
+
+      createCharacterMesh(avatarId) {
+        const av = AVATARS[avatarId] || AVATARS[0];
+        const group = new THREE.Group();
+
+        const bodyMat = new THREE.MeshLambertMaterial({ color: av.hex });
+        const accentMat = new THREE.MeshLambertMaterial({ color: av.accent });
+        const skinMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
+        const darkMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+
+        const legGeo = new THREE.BoxGeometry(0.24, 0.42, 0.26);
+        const leftLeg = new THREE.Mesh(legGeo, darkMat);
+        leftLeg.position.set(-0.2, 0.21, 0);
+        const rightLeg = leftLeg.clone();
+        rightLeg.position.x = 0.2;
+        group.add(leftLeg, rightLeg);
+
+        const isRobot = avatarId === 4;
+        const torsoGeo = isRobot
+          ? new THREE.BoxGeometry(0.95, 0.9, 0.65)
+          : new THREE.CylinderGeometry(0.42, 0.5, 0.88, 14);
+        const torso = new THREE.Mesh(torsoGeo, avatarId === 6 ? whiteMat : bodyMat);
+        torso.position.y = 0.82;
+        torso.castShadow = true;
+        group.add(torso);
+
+        const belly = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.5, 0.1),
+          avatarId === 6 ? darkMat : accentMat
+        );
+        belly.position.set(0, 0.82, -0.44);
+        group.add(belly);
+
+        const headGeo = isRobot
+          ? new THREE.BoxGeometry(0.76, 0.72, 0.72)
+          : new THREE.SphereGeometry(0.44, 16, 16);
+        const head = new THREE.Mesh(headGeo, avatarId === 6 ? whiteMat : skinMat);
+        head.position.y = 1.62;
+        head.castShadow = true;
+        group.add(head);
+
+        const eyeGeo = new THREE.SphereGeometry(0.065, 8, 8);
+        const leftEye = new THREE.Mesh(eyeGeo, darkMat);
+        leftEye.position.set(-0.15, 1.65, -0.39);
+        const rightEye = leftEye.clone();
+        rightEye.position.x = 0.15;
+        group.add(leftEye, rightEye);
+
+        const armGeo = new THREE.BoxGeometry(0.2, 0.58, 0.22);
+        const leftArm = new THREE.Mesh(armGeo, bodyMat);
+        leftArm.position.set(-0.6, 0.84, 0);
+        leftArm.rotation.z = 0.2;
+        const rightArm = leftArm.clone();
+        rightArm.position.x = 0.6;
+        rightArm.rotation.z = -0.2;
+        group.add(leftArm, rightArm);
+
+        if (avatarId === 0) {
+          const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.47, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), bodyMat);
+          helmet.position.y = 1.66;
+          const crest = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.55), accentMat);
+          crest.position.y = 2.08;
+          const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.08, 6), accentMat);
+          shield.rotation.x = Math.PI / 2;
+          shield.position.set(0, 0.88, 0.45);
+          group.add(helmet, crest, shield);
+        } else if (avatarId === 1) {
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.2), accentMat);
+          visor.position.set(0, 1.65, -0.38);
+          const jetpack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.28), whiteMat);
+          jetpack.position.set(0, 0.9, 0.42);
+          group.add(visor, jetpack);
+        } else if (avatarId === 2) {
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), bodyMat);
+          hood.position.y = 1.64;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.14, 16), accentMat);
+          band.position.y = 1.78;
+          const sword = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.05, 0.08), darkMat);
+          sword.position.set(0.1, 1.05, 0.42);
+          sword.rotation.z = -0.45;
+          group.add(hood, band, sword);
+        } else if (avatarId === 3) {
+          const earGeo = new THREE.ConeGeometry(0.16, 0.36, 4);
+          const earL = new THREE.Mesh(earGeo, bodyMat);
+          earL.position.set(-0.26, 2.08, 0);
+          const earR = earL.clone();
+          earR.position.x = 0.26;
+          const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.75, 8), bodyMat);
+          tail.position.set(0, 0.75, 0.55);
+          tail.rotation.x = 0.7;
+          group.add(earL, earR, tail);
+        } else if (avatarId === 4) {
+          const antStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 8), darkMat);
+          antStem.position.y = 2.12;
+          const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), accentMat);
+          antBall.position.y = 2.32;
+          group.add(antStem, antBall);
+        } else if (avatarId === 5) {
+          [1.85, 1.45, 1.05, 0.65].forEach((sy, idx) => {
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 4), accentMat);
+            spike.position.set(0, sy, 0.42 + idx * 0.03);
+            spike.rotation.x = Math.PI / 2.2;
+            group.add(spike);
+          });
+        } else if (avatarId === 6) {
+          const earGeo = new THREE.SphereGeometry(0.16, 10, 10);
+          const earL = new THREE.Mesh(earGeo, darkMat);
+          earL.position.set(-0.34, 2.02, 0);
+          const earR = earL.clone();
+          earR.position.x = 0.34;
+          const bow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.1), bodyMat);
+          bow.position.set(0, 2.05, -0.2);
+          group.add(earL, earR, bow);
+        } else if (avatarId === 7) {
+          const earGeo = new THREE.BoxGeometry(0.14, 0.65, 0.1);
+          const earL = new THREE.Mesh(earGeo, bodyMat);
+          earL.position.set(-0.2, 2.25, 0);
+          earL.rotation.z = 0.1;
+          const earR = earL.clone();
+          earR.position.x = 0.2;
+          earR.rotation.z = -0.1;
+          const cottonTail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), whiteMat);
+          cottonTail.position.set(0, 0.55, 0.48);
+          group.add(earL, earR, cottonTail);
+        }
+
+        return group;
+      },
+
+      buildArena() {
+        this.obstacles = [];
+        this.checkpoints = [];
+        this.fallingTiles = [];
+        this.dashWaves = [];
+        this.laserBeams = [];
+        this.tipToeTiles = [];
+        this.dashSpawnTimer = 1.2;
+
+        const theme = ARENA_THEMES[State.room.mapName] || ARENA_THEMES['Taman Pelangi'];
+        this.scene.background = new THREE.Color(theme.sky);
+        this.scene.fog = new THREE.Fog(theme.fog, 40, 260);
+
+        if (this.gameMode === 'tile_fall') {
+          this.buildTileFallArena(theme);
+          return;
+        }
+        if (this.gameMode === 'block_dash') {
+          this.buildBlockDashArena(theme);
+          return;
+        }
+        if (this.gameMode === 'laser_ring') {
+          this.buildLaserRingArena(theme);
+          return;
+        }
+        if (this.gameMode === 'tip_toe') {
+          this.buildTipToeArena(theme);
+          return;
+        }
+
+        // ARENA 1: BALAPAN RINTANGAN (STUMBLE DASH)
+        const floorGeo = new THREE.BoxGeometry(this.trackWidth, 1, this.trackLength + 30);
+        const floorMat = new THREE.MeshLambertMaterial({ color: theme.floor });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.position.set(0, -0.5, -this.trackLength / 2 + 5);
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+
+        const borderGeo = new THREE.BoxGeometry(1.2, 1.4, this.trackLength + 30);
+        const borderMat = new THREE.MeshLambertMaterial({ color: theme.side });
+        const leftWall = new THREE.Mesh(borderGeo, borderMat);
+        leftWall.position.set(-this.trackWidth / 2 - 0.6, 0.2, -this.trackLength / 2 + 5);
+        const rightWall = new THREE.Mesh(borderGeo, borderMat);
+        rightWall.position.set(this.trackWidth / 2 + 0.6, 0.2, -this.trackLength / 2 + 5);
+        this.scene.add(leftWall, rightWall);
+
+        for (let z = 0; z >= -this.trackLength; z -= 14) {
+          const stripe = new THREE.Mesh(
+            new THREE.PlaneGeometry(this.trackWidth - 1, 1.2),
+            new THREE.MeshBasicMaterial({ color: theme.trim, side: THREE.DoubleSide })
+          );
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(0, 0.02, z);
+          this.scene.add(stripe);
+        }
+
+        const sweeperRatios = [0.12, 0.22, 0.40, 0.51, 0.67, 0.83, 0.93];
+        sweeperRatios.forEach((ratio, idx) => {
+          const zPos = -this.trackLength * ratio;
+          const pivot = new THREE.Group();
+          pivot.position.set(0, 0.6, zPos);
+
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(11.5, 0.65, 0.65),
+            new THREE.MeshLambertMaterial({ color: 0xf43f5e })
+          );
+          bar.castShadow = true;
+          pivot.add(bar);
+
+          const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.7, 0.7, 1.8, 12),
+            new THREE.MeshLambertMaterial({ color: 0x1e293b })
+          );
+          pivot.add(post);
+
+          this.scene.add(pivot);
+          this.obstacles.push({
+            type: 'sweeper',
+            mesh: pivot,
+            z: zPos,
+            radius: 5.75,
+            speed: (idx % 2 === 0 ? 1.85 : -1.85) * this.roundSpeedMult
+          });
+        });
+
+        const sliderRatios = [0.17, 0.34, 0.46, 0.63, 0.71, 0.88, 0.96];
+        sliderRatios.forEach((ratio, idx) => {
+          const zPos = -this.trackLength * ratio;
+          const block = new THREE.Mesh(
+            new THREE.BoxGeometry(4.5, 1.6, 1.8),
+            new THREE.MeshLambertMaterial({ color: 0x8b5cf6 })
+          );
+          block.position.set(0, 0.8, zPos);
+          block.castShadow = true;
+          this.scene.add(block);
+          this.obstacles.push({
+            type: 'slider',
+            mesh: block,
+            z: zPos,
+            phase: idx * 1.4,
+            speed: 2.3 * this.roundSpeedMult
+          });
+        });
+
+        const stageGates = [
+          { z: -this.trackLength * 0.28, color: 0x10b981, topColor: 0x34d399 },
+          { z: -this.trackLength * 0.58, color: 0x0ea5e9, topColor: 0x38bdf8 },
+          { z: -this.trackLength * 0.76, color: 0xf59e0b, topColor: 0xfbbf24 }
+        ];
+        stageGates.forEach((sg, idx) => {
+          const gate = new THREE.Group();
+          gate.position.set(0, 0, sg.z);
+
+          const postMat = new THREE.MeshLambertMaterial({ color: sg.color });
+          const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.2, 0.7), postMat);
+          leftPost.position.set(-this.trackWidth / 2 + 0.5, 2.1, 0);
+          const rightPost = leftPost.clone();
+          rightPost.position.x = this.trackWidth / 2 - 0.5;
+
+          const topBanner = new THREE.Mesh(
+            new THREE.BoxGeometry(this.trackWidth, 0.9, 0.6),
+            new THREE.MeshLambertMaterial({ color: sg.topColor })
+          );
+          topBanner.position.set(0, 4.2, 0);
+
+          gate.add(leftPost, rightPost, topBanner);
+          this.scene.add(gate);
+          this.checkpoints.push({ id: idx, z: sg.z, triggered: false, mesh: gate });
+        });
+
+        const finishZ = -this.trackLength;
+        const finishArch = new THREE.Group();
+        finishArch.position.set(0, 0, finishZ);
+
+        const fMat = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+        const fLeft = new THREE.Mesh(new THREE.BoxGeometry(1, 5.5, 1), fMat);
+        fLeft.position.set(-this.trackWidth / 2 + 0.5, 2.75, 0);
+        const fRight = fLeft.clone();
+        fRight.position.x = this.trackWidth / 2 - 0.5;
+        const fTop = new THREE.Mesh(new THREE.BoxGeometry(this.trackWidth, 1.3, 1), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        fTop.position.set(0, 5.5, 0);
+
+        const fStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(this.trackWidth, 0.08, 2),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        fStrip.position.set(0, 0.04, 0);
+
+        finishArch.add(fLeft, fRight, fTop, fStrip);
+        this.scene.add(finishArch);
+      },
+
+      // ARENA 2: LANTAI RUNTUH (HEX-A-FALL)
+      buildTileFallArena(theme) {
+        const layerColors = [0x38bdf8, 0xfacc15, 0xf43f5e];
+        const layersY = [0, -6.5, -13];
+        const gridSize = 7;
+        const tileStep = 2.65;
+
+        layersY.forEach((yLevel, layerIdx) => {
+          for (let gx = 0; gx < gridSize; gx++) {
+            for (let gz = 0; gz < gridSize; gz++) {
+              const x = (gx - (gridSize - 1) / 2) * tileStep;
+              const z = (gz - (gridSize - 1) / 2) * tileStep;
+              const mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.35, 1.35, 0.35, 6),
+                new THREE.MeshLambertMaterial({ color: layerColors[layerIdx] })
+              );
+              mesh.position.set(x, yLevel - 0.18, z);
+              mesh.receiveShadow = true;
+              this.scene.add(mesh);
+
+              this.fallingTiles.push({
+                mesh, x, y: yLevel, z,
+                baseColor: layerColors[layerIdx],
+                state: 'intact',
+                timer: 0
+              });
+            }
+          }
+        });
+
+        const voidPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(120, 120),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        voidPlane.rotation.x = -Math.PI / 2;
+        voidPlane.position.y = -20;
+        this.scene.add(voidPlane);
+      },
+
+      // ARENA 3: LOMPAT BALOK (BLOCK DASH)
+      buildBlockDashArena(theme) {
+        this.trackWidth = 14;
+        const platLen = 18;
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(this.trackWidth, 1.2, platLen),
+          new THREE.MeshLambertMaterial({ color: 0x1e293b })
+        );
+        floor.position.set(0, -0.6, 0);
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+
+        const edgeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const leftEdge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, platLen), edgeMat);
+        leftEdge.position.set(-this.trackWidth / 2, 0.05, 0);
+        const rightEdge = leftEdge.clone();
+        rightEdge.position.x = this.trackWidth / 2;
+        const backEdge = new THREE.Mesh(new THREE.BoxGeometry(this.trackWidth, 0.2, 0.3), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        backEdge.position.set(0, 0.05, platLen / 2);
+        this.scene.add(leftEdge, rightEdge, backEdge);
+      },
+
+      // ARENA 4: ARENA PUTAR & LASER (LASER RING)
+      buildLaserRingArena(theme) {
+        const radius = 11.5;
+        const ring = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius * 0.92, 1.4, 32),
+          new THREE.MeshLambertMaterial({ color: theme.floor })
+        );
+        ring.position.set(0, -0.7, 0);
+        ring.receiveShadow = true;
+        this.scene.add(ring);
+
+        const trimRing = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.25, 10, 36),
+          new THREE.MeshBasicMaterial({ color: theme.trim })
+        );
+        trimRing.rotation.x = Math.PI / 2;
+        trimRing.position.y = 0.05;
+        this.scene.add(trimRing);
+
+        const centerPillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2, 1.4, 3.2, 16),
+          new THREE.MeshLambertMaterial({ color: 0x0f172a })
+        );
+        centerPillar.position.set(0, 1.6, 0);
+        this.scene.add(centerPillar);
+
+        const lowPivot = new THREE.Group();
+        lowPivot.position.set(0, 0.65, 0);
+        const lowBeam = new THREE.Mesh(
+          new THREE.BoxGeometry(radius * 1.95, 0.55, 0.55),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        lowPivot.add(lowBeam);
+        this.scene.add(lowPivot);
+        this.laserBeams.push({ mesh: lowPivot, speed: 1.55 * this.roundSpeedMult, radius, low: true });
+
+        const fastPivot = new THREE.Group();
+        fastPivot.position.set(0, 0.65, 0);
+        fastPivot.rotation.y = Math.PI / 2;
+        const fastBeam = new THREE.Mesh(
+          new THREE.BoxGeometry(radius * 1.95, 0.45, 0.45),
+          new THREE.MeshBasicMaterial({ color: 0xf97316 })
+        );
+        fastPivot.add(fastBeam);
+        this.scene.add(fastPivot);
+        this.laserBeams.push({ mesh: fastPivot, speed: -1.1 * this.roundSpeedMult, radius, low: true });
+      },
+
+      // ARENA 5: LANTAI KRISTAL MISTERI (TIP TOE + RESPAWN CHECKPOINT)
+      buildTipToeArena(theme) {
+        this.trackWidth = 14;
+        const startPlat = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 1, 8),
+          new THREE.MeshLambertMaterial({ color: theme.floor })
+        );
+        startPlat.position.set(0, -0.5, 3);
+        this.scene.add(startPlat);
+
+        const finishZ = -this.trackLength;
+        const endPlat = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 1, 10),
+          new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+        );
+        endPlat.position.set(0, -0.5, finishZ - 2);
+        this.scene.add(endPlat);
+
+        const finishBanner = new THREE.Mesh(
+          new THREE.BoxGeometry(this.trackWidth, 1.1, 0.6),
+          new THREE.MeshLambertMaterial({ color: 0xef4444 })
+        );
+        finishBanner.position.set(0, 4.5, finishZ);
+        this.scene.add(finishBanner);
+
+        const cols = 5;
+        const rows = 54;
+        const tileW = 2.5;
+        const tileD = 3.8;
+
+        const safeMap = Array.from({ length: rows }, () => Array(cols).fill(false));
+        let curCol = 2;
+        for (let r = 0; r < rows; r++) {
+          safeMap[r][curCol] = true;
+          const shift = Math.random() < 0.45 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+          const nextCol = Math.max(0, Math.min(cols - 1, curCol + shift));
+          safeMap[r][nextCol] = true;
+          curCol = nextCol;
+        }
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = (c - (cols - 1) / 2) * 2.7;
+            const z = -3 - r * 4.0;
+            const mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(tileW, 0.35, tileD),
+              new THREE.MeshLambertMaterial({ color: 0x38bdf8 })
+            );
+            mesh.position.set(x, -0.18, z);
+            this.scene.add(mesh);
+
+            this.tipToeTiles.push({
+              mesh,
+              row: r,
+              col: c,
+              x,
+              z,
+              w: tileW,
+              d: tileD,
+              isSafe: safeMap[r][c],
+              revealed: false,
+              broken: false
+            });
+          }
+        }
+
+        [
+          { z: -this.trackLength * 0.28, color: 0x10b981, topColor: 0x34d399 },
+          { z: -this.trackLength * 0.58, color: 0x0ea5e9, topColor: 0x38bdf8 },
+          { z: -this.trackLength * 0.76, color: 0xf59e0b, topColor: 0xfbbf24 }
+        ].forEach((sg, idx) => {
+          const gate = new THREE.Group();
+          gate.position.set(0, 0, sg.z);
+
+          const postMat = new THREE.MeshLambertMaterial({ color: sg.color });
+          const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.8, 0.6), postMat);
+          leftPost.position.set(-this.trackWidth / 2 + 0.4, 1.9, 0);
+          const rightPost = leftPost.clone();
+          rightPost.position.x = this.trackWidth / 2 - 0.4;
+
+          const topBanner = new THREE.Mesh(
+            new THREE.BoxGeometry(this.trackWidth, 0.65, 0.45),
+            new THREE.MeshLambertMaterial({ color: sg.topColor })
+          );
+          topBanner.position.set(0, 3.8, 0);
+
+          const safeDeck = new THREE.Mesh(
+            new THREE.BoxGeometry(this.trackWidth, 0.42, 4.4),
+            new THREE.MeshLambertMaterial({ color: sg.color })
+          );
+          safeDeck.position.set(0, -0.18, 0);
+
+          gate.add(leftPost, rightPost, topBanner, safeDeck);
+          this.scene.add(gate);
+          this.checkpoints.push({ id: idx, z: sg.z, triggered: false, mesh: gate });
+        });
+      },
+
+      spawnPlayerAndBots() {
+        this.bots = [];
+        const tagLayer = document.getElementById('nametags-layer');
+        tagLayer.innerHTML = '';
+
+        this.playerMesh = this.createCharacterMesh(State.student.avatarId);
+        this.playerMesh.position.set(0, 0, this.playerState.z);
+        this.scene.add(this.playerMesh);
+
+        const myTag = document.createElement('div');
+        myTag.className = 'absolute -translate-x-1/2 -translate-y-full px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-game font-bold text-[11px] shadow-md border border-white whitespace-nowrap';
+        myTag.textContent = `★ ${State.student.name}`;
+        tagLayer.appendChild(myTag);
+        this.playerTagEl = myTag;
+
+        const activeBots = State.players.filter(p => !p.isMe && !p.eliminated);
+        activeBots.forEach((bData, idx) => {
+          const bMesh = this.createCharacterMesh(bData.avatarId);
+          let bx = ((idx % 7) - 3) * 1.9;
+          let bz = 2 + Math.floor(idx / 7) * 1.4;
+
+          if (this.gameMode === 'tile_fall') {
+            bx = ((idx % 5) - 2) * 2.5;
+            bz = (Math.floor(idx / 5) - 2) * 2.5;
+          } else if (this.gameMode === 'block_dash') {
+            bx = ((idx % 6) - 2.5) * 1.9;
+            bz = -2 + Math.floor(idx / 6) * 2.2;
+          } else if (this.gameMode === 'laser_ring') {
+            const ang = (idx / Math.max(1, activeBots.length)) * Math.PI * 2;
+            bx = Math.cos(ang) * 7.2;
+            bz = Math.sin(ang) * 7.2;
+          }
+
+          bMesh.position.set(bx, 0, bz);
+          this.scene.add(bMesh);
+
+          const bTag = document.createElement('div');
+          bTag.className = 'absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-full bg-slate-900/75 text-white font-semibold text-[10px] border border-white/25 whitespace-nowrap';
+          bTag.textContent = bData.name;
+          tagLayer.appendChild(bTag);
+
+          this.bots.push({
+            data: bData,
+            mesh: bMesh,
+            tagEl: bTag,
+            x: bx,
+            y: 0,
+            z: bz,
+            targetX: bx,
+            targetY: 0,
+            targetZ: bz,
+            vy: 0,
+            fallen: false,
+            speed: (7.5 + Math.random() * 3.8) * this.roundSpeedMult,
+            wobbleOffset: Math.random() * Math.PI * 2
+          });
+        });
+      },
+
+      syncRemotePlayer(remoteData) {
+        const bot = this.bots.find(b => b.data.id === remoteData.id);
+        if (!bot) return;
+        Object.assign(bot.data, remoteData);
+        if (typeof remoteData.x === 'number') bot.targetX = remoteData.x;
+        if (typeof remoteData.y === 'number') bot.targetY = remoteData.y;
+        if (typeof remoteData.z === 'number') bot.targetZ = remoteData.z;
+      },
+
+      activateBoost(seconds = 3.5) {
+        this.playerState.boostTimer = seconds;
+        if (this.isSurvivalMode()) {
+          this.playerState.vy = 13.5;
+          this.playerState.grounded = false;
+        }
+        if (this.gameMode === 'tip_toe') {
+          let lit = 0;
+          for (const t of this.tipToeTiles) {
+            if (t.isSafe && !t.revealed && t.z <= this.playerState.z + 2) {
+              t.revealed = true;
+              t.mesh.material.color.setHex(0x10b981);
+              lit++;
+              if (lit >= 6) break;
+            }
+          }
+        }
+        const banner = document.getElementById('hud-boost-banner');
+        banner.classList.remove('hidden');
+        SoundEngine.boost();
+      },
+
+      triggerJump() {
+        if (this.phase !== 'playing') return;
+        if (this.playerState.grounded && !QuizEngine.active && !this.playerState.fallen) {
+          this.playerState.vy = 11.5;
+          this.playerState.grounded = false;
+          SoundEngine.jump();
+        }
+      },
+
+      bindControls() {
+        window.onkeydown = (e) => {
+          if (!this.running) return;
+          this.keys[e.code] = true;
+          if (e.code === 'Space') this.triggerJump();
+        };
+        window.onkeyup = (e) => {
+          this.keys[e.code] = false;
+        };
+
+        const jumpBtn = document.getElementById('jump-btn');
+        jumpBtn.ontouchstart = (e) => { e.preventDefault(); this.triggerJump(); };
+        jumpBtn.onmousedown = () => this.triggerJump();
+
+        const zone = document.getElementById('joystick-zone');
+        const knob = document.getElementById('joystick-knob');
+
+        const updateStick = (clientX, clientY) => {
+          const rect = zone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+          this.input.x = dx / maxR;
+          this.input.z = dy / maxR;
+        };
+
+        const resetStick = () => {
+          this.draggingStick = false;
+          knob.style.transform = 'translate(0px, 0px)';
+          this.input.x = 0;
+          this.input.z = 0;
+        };
+
+        zone.ontouchstart = (e) => {
+          e.preventDefault();
+          this.draggingStick = true;
+          updateStick(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        zone.ontouchmove = (e) => {
+          e.preventDefault();
+          if (this.draggingStick) updateStick(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        zone.ontouchend = resetStick;
+        zone.ontouchcancel = resetStick;
+
+        zone.onmousedown = (e) => { this.draggingStick = true; updateStick(e.clientX, e.clientY); };
+
+        if (!this.controlsBound) {
+          this.controlsBound = true;
+          window.addEventListener('mousemove', (e) => {
+            if (this.draggingStick && this.running) updateStick(e.clientX, e.clientY);
+          });
+          window.addEventListener('mouseup', () => {
+            if (this.draggingStick) resetStick();
+          });
+        }
+
+        window.onresize = () => {
+          if (!this.renderer || !this.camera || !this.running) return;
+          const container = document.getElementById('game-canvas-container');
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h);
+        };
+      },
+
+      loop() {
+        if (!this.running) return;
+        this.animId = requestAnimationFrame(() => this.loop());
+
+        const dt = Math.min(0.05, this.clock.getDelta());
+
+        const isFrozen = this.phase !== 'playing' || QuizEngine.active;
+        const step = isFrozen ? 0 : dt;
+
+        if (!isFrozen) {
+          this.elapsedTime += dt;
+          this.remainingTime = Math.max(0, this.maxRoundTime - this.elapsedTime);
+          document.getElementById('hud-timer').textContent = App.formatSeconds(this.remainingTime);
+
+          if (this.remainingTime <= 0) {
+            App.completeCurrentRound();
+            return;
+          }
+
+          this.checkStagePointTriggers();
+          this.updateObstacles(step);
+          this.updatePlayer(step, dt);
+          if (!this.running || !this.renderer) return;
+
+          this.updateBots(step);
+
+          if (this.isSurvivalMode() && this.bots.length > 0 && this.bots.every(b => b.fallen)) {
+            UI.toast('Luar biasa! Kamu pemain terakhir yang bertahan!', 'success');
+            App.completeCurrentRound();
+            return;
+          }
+        }
+
+        this.updateCamera(dt);
+        this.updateNameTags();
+        this.updateHUDAndRankings();
+
+        this.renderer.render(this.scene, this.camera);
+      },
+
+      checkStagePointTriggers() {
+        if (this.phase !== 'playing' || QuizEngine.active) return;
+        const batches = App.getRoundQuestionBatches();
+
+        const progressRatio = this.isSurvivalMode()
+          ? (this.elapsedTime / this.maxRoundTime)
+          : ((4 - this.playerState.z) / (this.trackLength + 4));
+
+        if (!this.stageTriggers.cp1 && progressRatio >= 0.28) {
+          this.stageTriggers.cp1 = true;
+          this.playerState.respawnX = 0;
+          this.playerState.respawnZ = -this.trackLength * 0.28;
+          QuizEngine.triggerStageBatch('Titik Poin 1', batches[1], () => {
+            UI.toast('Titik Poin 1 tersimpan! Lanjut ke Titik Poin 2!', 'success');
+          });
+          return;
+        }
+
+        if (!this.stageTriggers.cp2 && progressRatio >= 0.58) {
+          this.stageTriggers.cp2 = true;
+          this.playerState.respawnX = 0;
+          this.playerState.respawnZ = -this.trackLength * 0.58;
+          QuizEngine.triggerStageBatch('Titik Poin 2', batches[2], () => {
+            UI.toast('Titik Poin 2 tersimpan! Menuju Titik Poin Terakhir!', 'success');
+          });
+          return;
+        }
+
+        if (!this.stageTriggers.finishPoint && progressRatio >= 0.76) {
+          this.stageTriggers.finishPoint = true;
+          this.playerState.respawnX = 0;
+          this.playerState.respawnZ = -this.trackLength * 0.76;
+          QuizEngine.triggerStageBatch('Titik Poin Terakhir', batches[3], () => {
+            UI.toast('Semua soal selesai! SPRINT KE GARIS FINIS!', 'warning');
+          });
+        }
+      },
+
+      updateObstacles(step) {
+        this.obstacles.forEach(obs => {
+          if (obs.type === 'sweeper') {
+            obs.mesh.rotation.y += obs.speed * step;
+          } else if (obs.type === 'slider') {
+            obs.mesh.position.x = Math.sin(this.elapsedTime * obs.speed + obs.phase) * (this.trackWidth / 2 - 2.5);
+          }
+        });
+
+        if (this.gameMode === 'tile_fall') {
+          this.fallingTiles.forEach(t => {
+            if (t.state === 'shaking') {
+              t.timer -= step;
+              t.mesh.position.x = t.x + (Math.random() - 0.5) * 0.14;
+              if (t.timer <= 0) {
+                t.state = 'gone';
+                t.mesh.visible = false;
+              }
+            }
+          });
+        }
+
+        if (this.gameMode === 'block_dash') {
+          this.dashSpawnTimer -= step;
+          if (this.dashSpawnTimer <= 0) {
+            this.dashSpawnTimer = Math.max(1.5, 2.7 - this.elapsedTime * 0.02);
+            this.spawnBlockDashWave();
+          }
+          for (let i = this.dashWaves.length - 1; i >= 0; i--) {
+            const w = this.dashWaves[i];
+            w.z += w.speed * step;
+            w.mesh.position.z = w.z;
+            if (w.z > 13) {
+              this.scene.remove(w.mesh);
+              this.dashWaves.splice(i, 1);
+            }
+          }
+        }
+
+        if (this.gameMode === 'laser_ring') {
+          const accel = 1 + this.elapsedTime * 0.018;
+          this.laserBeams.forEach(b => {
+            b.mesh.rotation.y += b.speed * accel * step;
+          });
+        }
+      },
+
+      spawnBlockDashWave() {
+        const waveGroup = new THREE.Group();
+        const zStart = -14;
+        waveGroup.position.set(0, 0, zStart);
+
+        const cols = 7;
+        const colW = this.trackWidth / cols;
+        const gapCol = Math.floor(Math.random() * cols);
+        const lowCol = (gapCol + 3) % cols;
+        const blocks = [];
+
+        for (let c = 0; c < cols; c++) {
+          if (c === gapCol) continue;
+          const isLow = c === lowCol;
+          const h = isLow ? 1.05 : 2.5;
+          const x = (c - (cols - 1) / 2) * colW;
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(colW - 0.12, h, 1.3),
+            new THREE.MeshLambertMaterial({ color: isLow ? 0xfacc15 : 0xf43f5e })
+          );
+          mesh.position.set(x, h / 2, 0);
+          waveGroup.add(mesh);
+          blocks.push({ minX: x - colW * 0.45, maxX: x + colW * 0.45, height: h });
+        }
+
+        this.scene.add(waveGroup);
+        this.dashWaves.push({
+          mesh: waveGroup,
+          z: zStart,
+          speed: 8.5 * this.roundSpeedMult,
+          blocks
+        });
+      },
+
+      updatePlayer(step, rawDt) {
+        const ps = this.playerState;
+        if (ps.fallen) return;
+
+        let moveX = this.input.x;
+        let moveZ = this.input.z;
+        if (this.keys['ArrowLeft'] || this.keys['KeyA']) moveX -= 1;
+        if (this.keys['ArrowRight'] || this.keys['KeyD']) moveX += 1;
+        if (this.keys['ArrowUp'] || this.keys['KeyW']) moveZ -= 1;
+        if (this.keys['ArrowDown'] || this.keys['KeyS']) moveZ += 1;
+
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 1) {
+          moveX /= len;
+          moveZ /= len;
+        }
+
+        if (ps.boostTimer > 0) {
+          ps.boostTimer -= rawDt;
+          if (ps.boostTimer <= 0) {
+            document.getElementById('hud-boost-banner').classList.add('hidden');
+          }
+        }
+        if (ps.stunTimer > 0) {
+          ps.stunTimer -= rawDt;
+        }
+
+        const baseSpeed = 10.5 * this.roundSpeedMult;
+        const speed = ps.stunTimer > 0 ? 3.5 : (ps.boostTimer > 0 ? baseSpeed * 1.55 : baseSpeed);
+
+        ps.x += moveX * speed * step;
+        ps.z += moveZ * speed * step;
+
+        ps.vy -= 28 * step;
+        ps.y += ps.vy * step;
+
+        if (this.gameMode === 'tile_fall') {
+          ps.x = Math.max(-9.5, Math.min(9.5, ps.x));
+          ps.z = Math.max(-9.5, Math.min(9.5, ps.z));
+
+          let supportY = -999;
+          for (const t of this.fallingTiles) {
+            if (t.state !== 'gone' && Math.hypot(ps.x - t.x, ps.z - t.z) < 1.45) {
+              if (ps.y >= t.y - 0.5 && ps.y <= t.y + 0.6 && ps.vy <= 0) {
+                supportY = Math.max(supportY, t.y);
+                if (t.state === 'intact') {
+                  t.state = 'shaking';
+                  t.timer = 0.72;
+                  t.mesh.material.color.setHex(0xf97316);
+                }
+              }
+            }
+          }
+          if (supportY > -900) {
+            ps.y = supportY;
+            ps.vy = 0;
+            ps.grounded = true;
+          } else {
+            ps.grounded = false;
+          }
+
+          if (ps.y < -17) {
+            ps.fallen = true;
+            const me = State.players.find(p => p.isMe);
+            if (me) {
+              me.fallOrder = ++this.fallCounter;
+              me.finished = true;
+              me.finishTime = +(60.0 - me.fallOrder * 0.5).toFixed(3);
+            }
+            SoundEngine.wrong();
+            UI.toast('Kamu jatuh ke jurang Lantai Runtuh!', 'error');
+            App.completeCurrentRound();
+            return;
+          }
+        } else if (this.gameMode === 'block_dash') {
+          const halfW = this.trackWidth / 2 - 0.6;
+          ps.x = Math.max(-halfW, Math.min(halfW, ps.x));
+          ps.z = Math.max(-8.2, ps.z);
+
+          if (ps.y <= 0 && ps.z <= 9.2) {
+            ps.y = 0;
+            ps.vy = 0;
+            ps.grounded = true;
+          }
+          if (ps.z > 9.2) {
+            ps.fallen = true;
+            const me = State.players.find(p => p.isMe);
+            if (me) {
+              me.fallOrder = ++this.fallCounter;
+              me.finished = true;
+              me.finishTime = +(60.0 - me.fallOrder * 0.5).toFixed(3);
+            }
+            SoundEngine.wrong();
+            UI.toast('Terdorong jatuh dari panggung Block Dash!', 'error');
+            App.completeCurrentRound();
+            return;
+          }
+        } else if (this.gameMode === 'laser_ring') {
+          const distFromCenter = Math.hypot(ps.x, ps.z);
+          if (distFromCenter <= 11.6 && ps.y <= 0) {
+            ps.y = 0;
+            ps.vy = 0;
+            ps.grounded = true;
+          }
+          if (distFromCenter > 11.6 && ps.y < -2.5) {
+            ps.fallen = true;
+            const me = State.players.find(p => p.isMe);
+            if (me) {
+              me.fallOrder = ++this.fallCounter;
+              me.finished = true;
+              me.finishTime = +(60.0 - me.fallOrder * 0.5).toFixed(3);
+            }
+            SoundEngine.wrong();
+            UI.toast('Terlempar keluar dari Ring Laser!', 'error');
+            App.completeCurrentRound();
+            return;
+          }
+        } else if (this.gameMode === 'tip_toe') {
+          const halfW = this.trackWidth / 2 - 0.6;
+          ps.x = Math.max(-halfW, Math.min(halfW, ps.x));
+          ps.z = Math.min(6, ps.z);
+
+          let onSafeSurface = (ps.z >= -1.2) || (ps.z <= -this.trackLength + 1.5);
+          this.checkpoints.forEach(cp => {
+            if (Math.abs(ps.z - cp.z) <= 2.3) {
+              onSafeSurface = true;
+            }
+          });
+
+          if (!onSafeSurface && ps.y <= 0.15) {
+            let steppedTile = null;
+            for (const t of this.tipToeTiles) {
+              if (!t.broken && Math.abs(ps.x - t.x) <= t.w * 0.55 && Math.abs(ps.z - t.z) <= t.d * 0.55) {
+                steppedTile = t;
+                break;
+              }
+            }
+            if (steppedTile) {
+              if (steppedTile.isSafe) {
+                onSafeSurface = true;
+                if (!steppedTile.revealed) {
+                  steppedTile.revealed = true;
+                  steppedTile.mesh.material.color.setHex(0x10b981);
+                  SoundEngine.playTone(620, 'sine', 0.08, 0.1);
+                }
+              } else {
+                steppedTile.broken = true;
+                steppedTile.mesh.visible = false;
+                SoundEngine.wrong();
+                UI.toast('Kaca palsu pecah! Respawn di checkpoint terakhir!', 'warning');
+                ps.x = ps.respawnX;
+                ps.z = ps.respawnZ;
+                ps.y = 1.2;
+                ps.vy = 0;
+              }
+            } else if (ps.y < -1.5) {
+              SoundEngine.wrong();
+              ps.x = ps.respawnX;
+              ps.z = ps.respawnZ;
+              ps.y = 1.2;
+              ps.vy = 0;
+            }
+          }
+
+          if (onSafeSurface && ps.y <= 0) {
+            ps.y = 0;
+            ps.vy = 0;
+            ps.grounded = true;
+          }
+        } else {
+          const halfW = this.trackWidth / 2 - 0.7;
+          ps.x = Math.max(-halfW, Math.min(halfW, ps.x));
+          ps.z = Math.min(8, ps.z);
+
+          if (ps.y <= 0) {
+            ps.y = 0;
+            ps.vy = 0;
+            ps.grounded = true;
+          }
+        }
+
+        this.playerMesh.position.set(ps.x, ps.y, ps.z);
+        if (len > 0.08) {
+          this.playerMesh.rotation.y = Math.atan2(-moveX, -moveZ);
+        }
+
+        if (this.gameMode === 'race') {
+          const playerR = 0.55;
+          this.obstacles.forEach(obs => {
+            if (obs.type === 'sweeper') {
+              const dz = ps.z - obs.z;
+              const distCenter = Math.hypot(ps.x, dz);
+              if (distCenter < 0.7 + playerR && ps.y < 1.8) {
+                const nx = distCenter > 0.001 ? ps.x / distCenter : 0;
+                const nz = distCenter > 0.001 ? dz / distCenter : 1;
+                ps.x = nx * (0.7 + playerR);
+                ps.z = obs.z + nz * (0.7 + playerR);
+              }
+              if (Math.abs(dz) <= obs.radius + playerR && ps.y < 1.35) {
+                const angle = obs.mesh.rotation.y;
+                const dirX = Math.cos(angle);
+                const dirZ = -Math.sin(angle);
+                const proj = ps.x * dirX + dz * dirZ;
+                const perp = -ps.x * dirZ + dz * dirX;
+                if (Math.abs(proj) <= obs.radius + 0.3 && Math.abs(perp) < 0.35 + playerR) {
+                  const pushSign = perp >= 0 ? 1 : -1;
+                  ps.x += (-dirZ) * pushSign * 1.3;
+                  ps.z += (dirX) * pushSign * 1.3 + 2.4;
+                  ps.stunTimer = 0.85;
+                  ps.vy = 5.0;
+                  ps.grounded = false;
+                  SoundEngine.wrong();
+                }
+              }
+            } else if (obs.type === 'slider') {
+              const halfW = 2.25 + playerR;
+              const halfD = 0.9 + playerR;
+              const dx = ps.x - obs.mesh.position.x;
+              const dz = ps.z - obs.z;
+              if (Math.abs(dx) < halfW && Math.abs(dz) < halfD && ps.y < 1.6) {
+                const overlapX = halfW - Math.abs(dx);
+                const overlapZ = halfD - Math.abs(dz);
+                if (overlapZ <= overlapX) {
+                  ps.z = obs.z + (dz >= 0 ? halfD : -halfD);
+                  if (dz >= 0) {
+                    ps.z += 1.4;
+                    ps.stunTimer = 0.65;
+                    SoundEngine.wrong();
+                  }
+                } else {
+                  ps.x = obs.mesh.position.x + (dx >= 0 ? halfW : -halfW);
+                  ps.stunTimer = 0.45;
+                  SoundEngine.wrong();
+                }
+              }
+            }
+          });
+          const trackHalf = this.trackWidth / 2 - 0.7;
+          ps.x = Math.max(-trackHalf, Math.min(trackHalf, ps.x));
+        }
+
+        if (this.gameMode === 'block_dash') {
+          this.dashWaves.forEach(w => {
+            if (ps.z > w.z - 0.85 && ps.z < w.z + 1.15) {
+              w.blocks.forEach(blk => {
+                if (ps.x + 0.45 >= blk.minX && ps.x - 0.45 <= blk.maxX && ps.y < blk.height - 0.08) {
+                  ps.z = w.z + 1.15;
+                  ps.stunTimer = 0.25;
+                }
+              });
+            }
+          });
+        }
+
+        if (this.gameMode === 'laser_ring') {
+          const distCenter = Math.hypot(ps.x, ps.z);
+          if (distCenter < 1.85 && ps.y < 3.0) {
+            const nx = distCenter > 0.001 ? ps.x / distCenter : 0;
+            const nz = distCenter > 0.001 ? ps.z / distCenter : 1;
+            ps.x = nx * 1.85;
+            ps.z = nz * 1.85;
+          }
+          if (ps.y < 1.05) {
+            this.laserBeams.forEach(b => {
+              const angle = b.mesh.rotation.y;
+              const dirX = Math.cos(angle);
+              const dirZ = -Math.sin(angle);
+              const proj = ps.x * dirX + ps.z * dirZ;
+              const perp = -ps.x * dirZ + ps.z * dirX;
+              if (Math.abs(proj) <= b.radius && Math.abs(perp) < 0.75) {
+                const pushAngle = Math.atan2(ps.z, ps.x);
+                ps.x += Math.cos(pushAngle) * 3.6;
+                ps.z += Math.sin(pushAngle) * 3.6;
+                ps.vy = 6.0;
+                ps.grounded = false;
+                ps.stunTimer = 0.55;
+                SoundEngine.wrong();
+              }
+            });
+          }
+        }
+
+        this.playerMesh.position.set(ps.x, ps.y, ps.z);
+
+        if (!this.isSurvivalMode() && ps.z <= -this.trackLength) {
+          const me = State.players.find(p => p.isMe);
+          if (me && !me.finished) {
+            me.finished = true;
+            me.finishOrder = ++this.finishCounter;
+            me.finishTime = +this.elapsedTime.toFixed(3);
+          }
+          App.completeCurrentRound();
+        }
+      },
+
+      updateBots(step) {
+        this.bots.forEach(bot => {
+          if (bot.data.finished || bot.fallen) return;
+
+          if (bot.data.isBot === false) {
+            bot.x += (bot.targetX - bot.x) * Math.min(1, step * 10);
+            bot.y += (bot.targetY - bot.y) * Math.min(1, step * 10);
+            bot.z += (bot.targetZ - bot.z) * Math.min(1, step * 10);
+            bot.mesh.position.set(bot.x, bot.y, bot.z);
+            return;
+          }
+
+          if (this.gameMode === 'tile_fall') {
+            bot.x += Math.sin(this.elapsedTime * 1.9 + bot.wobbleOffset) * 3.6 * step;
+            bot.z += Math.cos(this.elapsedTime * 1.6 + bot.wobbleOffset) * 3.6 * step;
+            bot.x = Math.max(-7.5, Math.min(7.5, bot.x));
+            bot.z = Math.max(-7.5, Math.min(7.5, bot.z));
+
+            let supportY = -999;
+            for (const t of this.fallingTiles) {
+              if (t.state !== 'gone' && Math.hypot(bot.x - t.x, bot.z - t.z) < 1.45) {
+                if (bot.y >= t.y - 0.5 && bot.y <= t.y + 0.6 && bot.vy <= 0) {
+                  supportY = Math.max(supportY, t.y);
+                  if (t.state === 'intact') {
+                    t.state = 'shaking';
+                    t.timer = 0.75;
+                    t.mesh.material.color.setHex(0xf97316);
+                  }
+                }
+              }
+            }
+            bot.vy -= 28 * step;
+            bot.y += bot.vy * step;
+            if (supportY > -900) {
+              bot.y = supportY;
+              bot.vy = 0;
+            }
+            if (bot.y < -17) {
+              bot.fallen = true;
+              bot.mesh.visible = false;
+              bot.data.fallOrder = ++this.fallCounter;
+              bot.data.finished = true;
+              bot.data.finishTime = +(60.0 - bot.data.fallOrder * 0.5).toFixed(3);
+            }
+            bot.mesh.position.set(bot.x, bot.y, bot.z);
+            return;
+          }
+
+          if (this.gameMode === 'block_dash') {
+            bot.x += Math.sin(this.elapsedTime * 2.2 + bot.wobbleOffset) * 4.2 * step;
+            bot.x = Math.max(-6, Math.min(6, bot.x));
+            const nearWave = this.dashWaves.some(w => Math.abs(bot.z - w.z) < 2.6);
+            if (nearWave && bot.y === 0 && Math.random() < 0.14) bot.vy = 10.8;
+            bot.vy -= 28 * step;
+            bot.y += bot.vy * step;
+            if (bot.y <= 0) { bot.y = 0; bot.vy = 0; }
+            this.dashWaves.forEach(w => {
+              if (bot.z > w.z - 0.85 && bot.z < w.z + 1.15) {
+                w.blocks.forEach(blk => {
+                  if (bot.x + 0.45 >= blk.minX && bot.x - 0.45 <= blk.maxX && bot.y < blk.height - 0.08) {
+                    bot.z = w.z + 1.15;
+                  }
+                });
+              }
+            });
+            if (bot.z > 9.2) {
+              bot.fallen = true;
+              bot.mesh.visible = false;
+              bot.data.fallOrder = ++this.fallCounter;
+              bot.data.finished = true;
+              bot.data.finishTime = +(60.0 - bot.data.fallOrder * 0.5).toFixed(3);
+            }
+            bot.mesh.position.set(bot.x, bot.y, bot.z);
+            return;
+          }
+
+          if (this.gameMode === 'laser_ring') {
+            const curAng = Math.atan2(bot.z, bot.x) + 0.6 * step;
+            const rad = Math.hypot(bot.x, bot.z);
+            bot.x = Math.cos(curAng) * rad;
+            bot.z = Math.sin(curAng) * rad;
+            if (bot.y === 0 && Math.random() < 0.06) bot.vy = 10.5;
+            bot.vy -= 28 * step;
+            bot.y += bot.vy * step;
+            if (bot.y <= 0) { bot.y = 0; bot.vy = 0; }
+            if (bot.y < 1.05) {
+              this.laserBeams.forEach(b => {
+                const angle = b.mesh.rotation.y;
+                const dirX = Math.cos(angle);
+                const dirZ = -Math.sin(angle);
+                const proj = bot.x * dirX + bot.z * dirZ;
+                const perp = -bot.x * dirZ + bot.z * dirX;
+                if (Math.abs(proj) <= b.radius && Math.abs(perp) < 0.75) {
+                  const pushAng = Math.atan2(bot.z, bot.x);
+                  bot.x += Math.cos(pushAng) * 3.8;
+                  bot.z += Math.sin(pushAng) * 3.8;
+                }
+              });
+            }
+            if (Math.hypot(bot.x, bot.z) > 11.6) {
+              bot.fallen = true;
+              bot.mesh.visible = false;
+              bot.data.fallOrder = ++this.fallCounter;
+              bot.data.finished = true;
+              bot.data.finishTime = +(60.0 - bot.data.fallOrder * 0.5).toFixed(3);
+            }
+            bot.mesh.position.set(bot.x, bot.y, bot.z);
+            return;
+          }
+
+          if (this.gameMode === 'tip_toe') {
+            const botSpeed = bot.speed * 0.65;
+            bot.z -= botSpeed * step;
+            const targetTile = this.tipToeTiles.find(t => t.isSafe && Math.abs(t.z - (bot.z - 2)) < 2.2);
+            if (targetTile) {
+              bot.x += (targetTile.x - bot.x) * Math.min(1, step * 4.5);
+              if (!targetTile.revealed && bot.z <= targetTile.z + 1.5 && Math.random() < 0.08) {
+                targetTile.revealed = true;
+                targetTile.mesh.material.color.setHex(0x10b981);
+              }
+            } else {
+              bot.x += Math.sin(this.elapsedTime * 1.8 + bot.wobbleOffset) * 1.4 * step;
+            }
+            const halfW = this.trackWidth / 2 - 0.8;
+            bot.x = Math.max(-halfW, Math.min(halfW, bot.x));
+            bot.mesh.position.set(bot.x, 0, bot.z);
+
+            if (bot.z <= -this.trackLength) {
+              bot.data.finished = true;
+              bot.data.finishOrder = ++this.finishCounter;
+              bot.data.finishTime = +this.elapsedTime.toFixed(3);
+            }
+            return;
+          }
+
+          bot.z -= bot.speed * step;
+          bot.x += Math.sin(this.elapsedTime * 1.8 + bot.wobbleOffset) * 1.8 * step;
+          const halfW = this.trackWidth / 2 - 0.8;
+          bot.x = Math.max(-halfW, Math.min(halfW, bot.x));
+
+          if (this.gameMode === 'race') {
+            this.obstacles.forEach(obs => {
+              if (Math.abs(bot.z - obs.z) < 1.1 && bot.y < 1.2) {
+                if (obs.type === 'slider' && Math.abs(bot.x - obs.mesh.position.x) < 2.4) {
+                  bot.z = obs.z + 1.2;
+                }
+              }
+            });
+          }
+
+          const nearObstacle = this.obstacles.some(o => Math.abs(bot.z - o.z) < 3.2);
+          if (nearObstacle && bot.y === 0 && Math.random() < 0.08) {
+            bot.vy = 10.5;
+          }
+          bot.vy -= 28 * step;
+          bot.y += bot.vy * step;
+          if (bot.y <= 0) {
+            bot.y = 0;
+            bot.vy = 0;
+          }
+
+          bot.mesh.position.set(bot.x, bot.y, bot.z);
+
+          if (bot.z <= -this.trackLength) {
+            bot.data.finished = true;
+            bot.data.finishOrder = ++this.finishCounter;
+            bot.data.finishTime = +this.elapsedTime.toFixed(3);
+          }
+        });
+      },
+
+      updateNameTags() {
+        if (!this.camera || !this.renderer) return;
+        const width = this.renderer.domElement.clientWidth;
+        const height = this.renderer.domElement.clientHeight;
+        const vec = new THREE.Vector3();
+
+        if (this.playerMesh && this.playerTagEl) {
+          vec.set(this.playerState.x, this.playerState.y + 2.45, this.playerState.z);
+          vec.project(this.camera);
+          if (vec.z < 1) {
+            this.playerTagEl.style.display = 'block';
+            this.playerTagEl.style.left = `${(vec.x * 0.5 + 0.5) * width}px`;
+            this.playerTagEl.style.top = `${(-vec.y * 0.5 + 0.5) * height}px`;
+          } else {
+            this.playerTagEl.style.display = 'none';
+          }
+        }
+
+        this.bots.forEach(bot => {
+          if (!bot.tagEl || bot.fallen) {
+            if (bot.tagEl) bot.tagEl.style.display = 'none';
+            return;
+          }
+          vec.set(bot.x, bot.y + 2.35, bot.z);
+          vec.project(this.camera);
+          const dist = Math.hypot(bot.x - this.playerState.x, bot.z - this.playerState.z);
+          if (vec.z < 1 && dist < 55) {
+            bot.tagEl.style.display = 'block';
+            bot.tagEl.style.left = `${(vec.x * 0.5 + 0.5) * width}px`;
+            bot.tagEl.style.top = `${(-vec.y * 0.5 + 0.5) * height}px`;
+          } else {
+            bot.tagEl.style.display = 'none';
+          }
+        });
+      },
+
+      updateCamera(dt) {
+        const ps = this.playerState;
+        let desiredCamPos;
+        let lookTarget;
+
+        if (this.gameMode === 'tile_fall') {
+          desiredCamPos = new THREE.Vector3(ps.x * 0.65, ps.y + 11.5, ps.z + 13.5);
+          lookTarget = new THREE.Vector3(ps.x * 0.6, ps.y, ps.z - 1.5);
+        } else if (this.gameMode === 'block_dash') {
+          desiredCamPos = new THREE.Vector3(ps.x * 0.5, ps.y + 7.5, 14.5);
+          lookTarget = new THREE.Vector3(ps.x * 0.4, 1.2, -3);
+        } else if (this.gameMode === 'laser_ring') {
+          desiredCamPos = new THREE.Vector3(ps.x * 0.55, ps.y + 11.0, ps.z * 0.55 + 15.5);
+          lookTarget = new THREE.Vector3(0, 0.8, 0);
+        } else {
+          desiredCamPos = new THREE.Vector3(ps.x * 0.65, ps.y + 5.8, ps.z + 9.2);
+          lookTarget = new THREE.Vector3(ps.x * 0.75, ps.y + 1.4, ps.z - 6);
+        }
+
+        this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 8));
+        this.camera.lookAt(lookTarget);
+      },
+
+      getRoundStandings() {
+        const meData = State.players.find(p => p.isMe);
+        if (this.isSurvivalMode()) {
+          const entries = [
+            {
+              id: meData ? meData.id : 'player-me',
+              isMe: true,
+              fallen: this.playerState.fallen,
+              fallOrder: meData ? (meData.fallOrder || 0) : 0,
+              y: this.playerState.y,
+              speed: 99
+            },
+            ...this.bots.map(b => ({
+              id: b.data.id,
+              isMe: false,
+              fallen: b.fallen,
+              fallOrder: b.data.fallOrder || 0,
+              y: b.y,
+              speed: b.speed
+            }))
+          ];
+          entries.sort((a, b) => {
+            if (!a.fallen && b.fallen) return -1;
+            if (a.fallen && !b.fallen) return 1;
+            if (a.fallen && b.fallen) return b.fallOrder - a.fallOrder;
+            if (a.isMe) return -1;
+            if (b.isMe) return 1;
+            if (Math.abs(b.y - a.y) > 0.5) return b.y - a.y;
+            return b.speed - a.speed;
+          });
+          return entries;
+        }
+
+        const entries = [
+          {
+            id: meData ? meData.id : 'player-me',
+            isMe: true,
+            z: this.playerState.z,
+            finishOrder: meData ? (meData.finishOrder || 0) : 0
+          },
+          ...this.bots.map(b => ({
+            id: b.data.id,
+            isMe: false,
+            z: b.z,
+            finishOrder: b.data.finishOrder || 0
+          }))
+        ];
+        entries.sort((a, b) => {
+          if (a.finishOrder && b.finishOrder) return a.finishOrder - b.finishOrder;
+          if (a.finishOrder && !b.finishOrder) return -1;
+          if (!a.finishOrder && b.finishOrder) return 1;
+          return a.z - b.z;
+        });
+        return entries;
+      },
+
+      updateHUDAndRankings() {
+        const standings = this.getRoundStandings();
+        const myRank = Math.max(1, standings.findIndex(item => item.isMe) + 1);
+        document.getElementById('hud-rank').textContent = myRank;
+
+        if (this.isSurvivalMode()) {
+          const survPct = Math.max(2, Math.min(100, (this.elapsedTime / this.maxRoundTime) * 100));
+          document.getElementById('hud-track-progress').style.width = `${survPct}%`;
+          return;
+        }
+
+        const progressPct = Math.max(2, Math.min(100, ((4 - this.playerState.z) / (this.trackLength + 4)) * 100));
+        document.getElementById('hud-track-progress').style.width = `${progressPct}%`;
+      }
+    };
+
+    /**
+     * 7. MESIN LOBBY 3D INTERAKTIF (GERAK BEBAS KIRI, KANAN, ATAS, BAWAH + LOMPAT + SIAP)
+     */
+    const Lobby3D = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      animId: null,
+      running: false,
+      clock: null,
+      playerMesh: null,
+      playerTagEl: null,
+      playerState: { x: 0, y: 0, z: 5, vy: 0, grounded: true },
+      bots: [],
+      input: { x: 0, z: 0 },
+      keys: {},
+      botReadyTimer: 0,
+      controlsBound: false,
+      draggingStick: false,
+
+      start() {
+        this.stop();
+        const container = document.getElementById('lobby-canvas-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        this.scene = new THREE.Scene();
+        this.clock = new THREE.Clock();
+        this.botReadyTimer = 2.0;
+
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 300);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        container.appendChild(this.renderer.domElement);
+
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x444466, 0.95);
+        hemi.position.set(0, 40, 0);
+        this.scene.add(hemi);
+
+        const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+        dir.position.set(18, 35, 22);
+        dir.castShadow = true;
+        this.scene.add(dir);
+
+        this.playerState = { x: 0, y: 0, z: 5, vy: 0, grounded: true };
+        this.buildPlaza();
+        this.spawnCharacters();
+        this.bindControls();
+
+        this.running = true;
+        this.loop();
+      },
+
+      stop() {
+        this.running = false;
+        this.draggingStick = false;
+        this.input = { x: 0, z: 0 };
+        this.keys = {};
+        if (this.animId) cancelAnimationFrame(this.animId);
+        this.animId = null;
+        if (this.renderer) {
+          this.renderer.dispose();
+          this.renderer = null;
+        }
+        const tagLayer = document.getElementById('lobby-nametags-layer');
+        if (tagLayer) tagLayer.innerHTML = '';
+        this.bots = [];
+        this.playerMesh = null;
+      },
+
+      buildPlaza() {
+        const theme = ARENA_THEMES[State.room.mapName] || ARENA_THEMES['Taman Pelangi'];
+        this.scene.background = new THREE.Color(theme.sky);
+        this.scene.fog = new THREE.Fog(theme.fog, 35, 140);
+
+        const radius = 17;
+        const floor = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius, radius * 0.94, 1.4, 36),
+          new THREE.MeshLambertMaterial({ color: theme.floor })
+        );
+        floor.position.set(0, -0.7, 0);
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+
+        const trim = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.35, 12, 42),
+          new THREE.MeshBasicMaterial({ color: theme.trim })
+        );
+        trim.rotation.x = Math.PI / 2;
+        trim.position.y = 0.05;
+        this.scene.add(trim);
+
+        const stage = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.2, 3.6, 0.45, 24),
+          new THREE.MeshLambertMaterial({ color: theme.side })
+        );
+        stage.position.set(0, 0.22, -4);
+        this.scene.add(stage);
+
+        const crownPost = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.55, 2.6, 16),
+          new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+        );
+        crownPost.position.set(0, 1.5, -4);
+        this.scene.add(crownPost);
+
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.35, 0.4, 2.4, 12),
+            new THREE.MeshLambertMaterial({ color: theme.side })
+          );
+          pillar.position.set(Math.cos(ang) * (radius - 0.8), 1.2, Math.sin(ang) * (radius - 0.8));
+          this.scene.add(pillar);
+        }
+      },
+
+      spawnCharacters() {
+        this.bots = [];
+        const tagLayer = document.getElementById('lobby-nametags-layer');
+        tagLayer.innerHTML = '';
+
+        this.playerMesh = Game3D.createCharacterMesh(State.student.avatarId);
+        this.playerMesh.position.set(this.playerState.x, 0, this.playerState.z);
+        this.scene.add(this.playerMesh);
+
+        const myTag = document.createElement('div');
+        myTag.className = 'absolute -translate-x-1/2 -translate-y-full flex flex-col items-center gap-0.5 whitespace-nowrap';
+        tagLayer.appendChild(myTag);
+        this.playerTagEl = myTag;
+        this.updateMyTagAppearance();
+
+        const otherPlayers = State.players.filter(p => !p.isMe);
+        otherPlayers.forEach(bData => this.addBotToScene(bData));
+      },
+
+      addBotToScene(bData) {
+        const tagLayer = document.getElementById('lobby-nametags-layer');
+        if (!this.scene || !tagLayer) return;
+
+        const bMesh = Game3D.createCharacterMesh(bData.avatarId);
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 3.5 + Math.random() * 10.5;
+        const bx = Math.cos(ang) * rad;
+        const bz = Math.sin(ang) * rad;
+        bMesh.position.set(bx, 0, bz);
+        this.scene.add(bMesh);
+
+        const bTag = document.createElement('div');
+        bTag.className = 'absolute -translate-x-1/2 -translate-y-full flex flex-col items-center gap-0.5 whitespace-nowrap';
+        tagLayer.appendChild(bTag);
+
+        const botObj = {
+          data: bData,
+          mesh: bMesh,
+          tagEl: bTag,
+          x: bx,
+          y: 0,
+          z: bz,
+          vy: 0,
+          targetX: bx,
+          targetY: 0,
+          targetZ: bz,
+          moveTimer: Math.random() * 2.5
+        };
+        this.bots.push(botObj);
+        this.updateBotTagAppearance(botObj);
+      },
+
+      removeBotFromScene(playerId) {
+        const idx = this.bots.findIndex(b => b.data.id === playerId);
+        if (idx === -1) return;
+        const bot = this.bots[idx];
+        if (this.scene && bot.mesh) this.scene.remove(bot.mesh);
+        if (bot.tagEl) bot.tagEl.remove();
+        this.bots.splice(idx, 1);
+      },
+
+      syncRemotePlayer(remoteData) {
+        const bot = this.bots.find(b => b.data.id === remoteData.id);
+        if (!bot) return;
+        const prevReady = bot.data.ready;
+        Object.assign(bot.data, remoteData);
+        if (typeof remoteData.x === 'number') bot.targetX = remoteData.x;
+        if (typeof remoteData.y === 'number') bot.targetY = remoteData.y;
+        if (typeof remoteData.z === 'number') bot.targetZ = remoteData.z;
+        if (prevReady !== bot.data.ready) {
+          this.updateBotTagAppearance(bot);
+        }
+      },
+
+      bindControls() {
+        window.onkeydown = (e) => {
+          if (!this.running) return;
+          this.keys[e.code] = true;
+          if (e.code === 'Space') this.triggerJump();
+        };
+        window.onkeyup = (e) => {
+          this.keys[e.code] = false;
+        };
+
+        const jumpBtn = document.getElementById('lobby-jump-btn');
+        if (jumpBtn) {
+          jumpBtn.ontouchstart = (e) => { e.preventDefault(); this.triggerJump(); };
+          jumpBtn.onmousedown = () => this.triggerJump();
+        }
+
+        const zone = document.getElementById('lobby-joystick-zone');
+        const knob = document.getElementById('lobby-joystick-knob');
+        if (!zone || !knob) return;
+
+        const updateStick = (clientX, clientY) => {
+          const rect = zone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          knob.style.transform = `translate(${dx}px, ${dy}px)`;
+          this.input.x = dx / maxR;
+          this.input.z = dy / maxR;
+        };
+
+        const resetStick = () => {
+          this.draggingStick = false;
+          knob.style.transform = 'translate(0px, 0px)';
+          this.input.x = 0;
+          this.input.z = 0;
+        };
+
+        zone.ontouchstart = (e) => {
+          e.preventDefault();
+          this.draggingStick = true;
+          updateStick(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        zone.ontouchmove = (e) => {
+          e.preventDefault();
+          if (this.draggingStick) updateStick(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        zone.ontouchend = resetStick;
+        zone.ontouchcancel = resetStick;
+        zone.onmousedown = (e) => { this.draggingStick = true; updateStick(e.clientX, e.clientY); };
+
+        if (!this.controlsBound) {
+          this.controlsBound = true;
+          window.addEventListener('mousemove', (e) => {
+            if (this.draggingStick && this.running) updateStick(e.clientX, e.clientY);
+          });
+          window.addEventListener('mouseup', () => {
+            if (this.draggingStick) resetStick();
+          });
+        }
+
+        window.onresize = () => {
+          if (!this.renderer || !this.camera || !this.running) return;
+          const container = document.getElementById('lobby-canvas-container');
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h);
+        };
+      },
+
+      loop() {
+        if (!this.running) return;
+        this.animId = requestAnimationFrame(() => this.loop());
+
+        const dt = Math.min(0.05, this.clock.getDelta());
+
+        let moveX = this.input.x;
+        let moveZ = this.input.z;
+        if (this.keys['ArrowLeft'] || this.keys['KeyA']) moveX -= 1;
+        if (this.keys['ArrowRight'] || this.keys['KeyD']) moveX += 1;
+        if (this.keys['ArrowUp'] || this.keys['KeyW']) moveZ -= 1;
+        if (this.keys['ArrowDown'] || this.keys['KeyS']) moveZ += 1;
+
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 1) { moveX /= len; moveZ /= len; }
+
+        const ps = this.playerState;
+        ps.x += moveX * 8.5 * dt;
+        ps.z += moveZ * 8.5 * dt;
+
+        const maxRad = 15.2;
+        const dist = Math.hypot(ps.x, ps.z);
+        if (dist > maxRad) {
+          ps.x = (ps.x / dist) * maxRad;
+          ps.z = (ps.z / dist) * maxRad;
+        }
+
+        ps.vy -= 26 * dt;
+        ps.y += ps.vy * dt;
+        if (ps.y <= 0) {
+          ps.y = 0;
+          ps.vy = 0;
+          ps.grounded = true;
+        }
+
+        if (this.playerMesh) {
+          this.playerMesh.position.set(ps.x, ps.y, ps.z);
+          if (len > 0.08) {
+            this.playerMesh.rotation.y = Math.atan2(-moveX, -moveZ);
+          }
+        }
+
+        this.botReadyTimer -= dt;
+        if (this.botReadyTimer <= 0) {
+          this.botReadyTimer = 2.5;
+          const unreadyBots = this.bots.filter(b => b.data.isBot && !b.data.ready);
+          if (unreadyBots.length > 0) {
+            const pick = unreadyBots[Math.floor(Math.random() * unreadyBots.length)];
+            pick.data.ready = true;
+            pick.vy = 8.5;
+            this.updateBotTagAppearance(pick);
+            App.renderLobbyPlayers();
+          }
+        }
+
+        this.bots.forEach(bot => {
+          if (bot.data.isBot === false) {
+            const dx = bot.targetX - bot.x;
+            const dz = bot.targetZ - bot.z;
+            if (Math.hypot(dx, dz) > 0.05) {
+              bot.mesh.rotation.y = Math.atan2(-dx, -dz);
+            }
+            bot.x += dx * Math.min(1, dt * 10);
+            bot.y += (bot.targetY - bot.y) * Math.min(1, dt * 10);
+            bot.z += dz * Math.min(1, dt * 10);
+            bot.mesh.position.set(bot.x, bot.y, bot.z);
+            return;
+          }
+
+          bot.moveTimer -= dt;
+          if (bot.moveTimer <= 0) {
+            bot.moveTimer = 1.5 + Math.random() * 2.5;
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 2.5 + Math.random() * 11.5;
+            bot.targetX = Math.cos(ang) * rad;
+            bot.targetZ = Math.sin(ang) * rad;
+            if (Math.random() < 0.25 && bot.y === 0) bot.vy = 8.5;
+          }
+
+          const dx = bot.targetX - bot.x;
+          const dz = bot.targetZ - bot.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.25) {
+            const vx = (dx / d) * 3.8;
+            const vz = (dz / d) * 3.8;
+            bot.x += vx * dt;
+            bot.z += vz * dt;
+            bot.mesh.rotation.y = Math.atan2(-vx, -vz);
+          }
+
+          bot.vy -= 26 * dt;
+          bot.y += bot.vy * dt;
+          if (bot.y <= 0) { bot.y = 0; bot.vy = 0; }
+          bot.mesh.position.set(bot.x, bot.y, bot.z);
+        });
+
+        const desiredCam = new THREE.Vector3(ps.x * 0.55, ps.y + 7.5, ps.z + 11.5);
+        this.camera.position.lerp(desiredCam, Math.min(1, dt * 7));
+        this.camera.lookAt(new THREE.Vector3(ps.x * 0.65, ps.y + 1.2, ps.z - 2.5));
+
+        const width = this.renderer.domElement.clientWidth;
+        const height = this.renderer.domElement.clientHeight;
+        const vec = new THREE.Vector3();
+
+        if (this.playerTagEl) {
+          vec.set(ps.x, ps.y + 2.45, ps.z);
+          vec.project(this.camera);
+          if (vec.z < 1) {
+            this.playerTagEl.style.display = 'flex';
+            this.playerTagEl.style.left = `${(vec.x * 0.5 + 0.5) * width}px`;
+            this.playerTagEl.style.top = `${(-vec.y * 0.5 + 0.5) * height}px`;
+          } else {
+            this.playerTagEl.style.display = 'none';
+          }
+        }
+
+        this.bots.forEach(bot => {
+          vec.set(bot.x, bot.y + 2.35, bot.z);
+          vec.project(this.camera);
+          if (vec.z < 1) {
+            bot.tagEl.style.display = 'flex';
+            bot.tagEl.style.left = `${(vec.x * 0.5 + 0.5) * width}px`;
+            bot.tagEl.style.top = `${(-vec.y * 0.5 + 0.5) * height}px`;
+          } else {
+            bot.tagEl.style.display = 'none';
+          }
+        });
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    window.onload = () => {
+      App.init();
+    };
+  </script>
+</body>
+</html>
