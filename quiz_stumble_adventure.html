@@ -189,7 +189,7 @@
             </li>
             <li class="flex items-start gap-2">
               <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0">3</span>
-              <span>Permainan tiap babak diacak otomatis dari 5 arena (Lantai Kristal, Lantai Runtuh, Lompat Balok, Laser Ring, & Balapan).</span>
+              <span>Setelah finis, siswa bisa jalan-jalan di area finis tanpa melewati batas garis finis hingga semua menyelesaikan babak agar hasil lolos & gugur tampil serentak.</span>
             </li>
           </ul>
         </div>
@@ -229,7 +229,7 @@
           <i class="fas fa-door-open mr-1.5"></i> 1. Buat & Atur Room
         </button>
         <button onclick="App.switchTeacherTab('questions')" id="tab-btn-questions" class="teacher-tab-btn bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-sm shrink-0">
-          <i class="fas fa-book-open mr-1.5"></i> 2. Bank Soal SD (<span id="q-bank-count">10</span>)
+          <i class="fas fa-book-open mr-1.5"></i> 2. Bank Soal SD (<span id="q-bank-count">12</span>)
         </button>
         <button onclick="App.switchTeacherTab('recap')" id="tab-btn-recap" class="teacher-tab-btn bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-sm shrink-0">
           <i class="fas fa-chart-bar mr-1.5"></i> 3. Rekap Nilai & Hasil Game
@@ -444,12 +444,10 @@
 
     <!-- Kontrol Bawah: Joystick Gerak Bebas + Tombol SIAP Siswa + Tombol Lompat -->
     <div class="absolute bottom-5 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
-      <!-- Joystick Virtual Lobby -->
       <div id="lobby-joystick-zone" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white/15 backdrop-blur-sm border-2 border-white/30 relative pointer-events-auto touch-none flex items-center justify-center">
         <div id="lobby-joystick-knob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/90 shadow-lg border-2 border-indigo-500 pointer-events-none transition-transform duration-75"></div>
       </div>
 
-      <!-- Tombol SAYA SIAP! untuk Siswa -->
       <div class="pointer-events-auto mb-1">
         <button id="btn-student-ready" onclick="Lobby3D.toggleMyReady()"
           class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-950 font-game text-base sm:text-lg font-bold px-6 py-3.5 rounded-2xl border-2 border-white flex items-center gap-2 shadow-xl">
@@ -458,7 +456,6 @@
         </button>
       </div>
 
-      <!-- Tombol Lompat Lobby -->
       <button id="lobby-jump-btn" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-sky-400 to-indigo-600 border-4 border-white/80 shadow-2xl text-white font-game font-bold text-sm sm:text-base flex flex-col items-center justify-center pointer-events-auto active:scale-90 transition touch-none">
         <i class="fas fa-arrow-up text-xl mb-0.5"></i>
         <span>LOMPAT</span>
@@ -501,10 +498,14 @@
         </div>
       </div>
 
-      <!-- Tengah: Timer & Status Boost -->
+      <!-- Tengah: Timer, Status Finis & Boost -->
       <div class="flex flex-col items-center gap-1.5">
         <div class="bg-slate-900/85 backdrop-blur-md text-white rounded-2xl px-4 py-1.5 border border-white/15 shadow-lg text-center">
           <span id="hud-timer" class="font-game text-base sm:text-lg font-bold tracking-wider">03:00</span>
+          <div id="hud-finish-counter" class="text-[10px] text-emerald-300 font-bold leading-tight">Finis: 0/31</div>
+        </div>
+        <div id="hud-finish-banner" class="hidden bg-emerald-500 text-slate-950 font-game font-bold text-xs px-3.5 py-1 rounded-full border-2 border-white shadow-lg">
+          <i class="fas fa-flag-checkered mr-1"></i> SUDAH FINIS! Menunggu peserta lain...
         </div>
         <div id="hud-boost-banner" class="hidden boost-active bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-game font-bold text-xs px-3 py-1 rounded-full shadow-lg">
           <i class="fas fa-bolt mr-1"></i> TURBO BOOST AKTIF!
@@ -539,7 +540,7 @@
     </div>
 
     <!-- PROGRESS BAR LINTASAN / SURVIVAL -->
-    <div class="absolute top-20 sm:top-16 left-1/2 -translate-x-1/2 z-20 w-56 sm:w-72 pointer-events-none">
+    <div class="absolute top-24 sm:top-20 left-1/2 -translate-x-1/2 z-20 w-56 sm:w-72 pointer-events-none">
       <div class="bg-slate-900/70 backdrop-blur-sm rounded-full p-1 border border-white/15">
         <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden relative">
           <div id="hud-track-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 rounded-full transition-all duration-150" style="width: 2%"></div>
@@ -713,9 +714,6 @@
        JAVASCRIPT ENGINE (SOUND, STATE, QUIZ, 3D LOBBY & GAME)
   ========================================================== -->
   <script>
-    /**
-     * 1. WEB AUDIO SOUND SYNTHESIZER
-     */
     const SoundEngine = {
       ctx: null,
       muted: false,
@@ -757,9 +755,6 @@
       win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.16), i * 120)); }
     };
 
-    /**
-     * 2. DATA AVATAR UNIK, TEMA ARENA, & 5 MODE GAME STUMBLE
-     */
     const AVATARS = [
       { id: 0, name: 'Ksatria Merah', color: '#ef4444', hex: 0xef4444, accent: 0xfacc15, icon: 'fa-shield-alt' },
       { id: 1, name: 'Astronot Biru', color: '#3b82f6', hex: 0x3b82f6, accent: 0x38bdf8, icon: 'fa-user-astronaut' },
@@ -780,11 +775,11 @@
     };
 
     const GAME_MODES = [
-      { id: 'race', name: 'Balapan Rintangan', type: 'race', hint: 'Selesaikan soal di titik poin lalu adu cepat ke garis finis!' },
+      { id: 'race', name: 'Balapan Rintangan', type: 'race', hint: 'Jawab soal di titik poin lalu sprint ke garis finis! (Setelah finis bisa jalan-jalan di area finis)' },
       { id: 'tile_fall', name: 'Lantai Runtuh (Hex)', type: 'survival', hint: 'Lantai runtuh saat diinjak! Bertahanlah di atas sampai waktu habis!' },
       { id: 'block_dash', name: 'Lompat Balok (Dash)', type: 'survival', hint: 'Lompati dinding balok & cari celah agar tidak jatuh!' },
       { id: 'laser_ring', name: 'Arena Putar & Laser', type: 'survival', hint: 'Lompati palang laser berputar & bertahan di atas ring!' },
-      { id: 'tip_toe', name: 'Lantai Kristal Misteri', type: 'race', hint: 'Injak kaca aman! Jawab kuis benar menyalakan jalur kristal!' }
+      { id: 'tip_toe', name: 'Lantai Kristal Misteri', type: 'race', hint: 'Injak kaca aman! Setelah finis bisa jalan-jalan di area finis tanpa melewati batas finis' }
     ];
 
     const DEFAULT_QUESTIONS = [
@@ -837,9 +832,34 @@
       gameResults: []
     };
 
-    /**
-     * 2B. SINKRONISASI REAL-TIME GURU & SISWA LINTAS PERANGKAT (PEERJS + BROADCAST)
-     */
+    const UI = {
+      toast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colorMap = {
+          success: 'bg-emerald-600 text-white border-emerald-300',
+          warning: 'bg-amber-400 text-slate-950 border-amber-200',
+          error: 'bg-rose-600 text-white border-rose-300',
+          info: 'bg-slate-900 text-white border-slate-700'
+        };
+        const iconMap = {
+          success: 'fa-check-circle',
+          warning: 'fa-exclamation-triangle',
+          error: 'fa-times-circle',
+          info: 'fa-info-circle'
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-2.5 rounded-2xl border-2 shadow-xl font-semibold text-xs sm:text-sm flex items-center gap-2.5 transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+        el.innerHTML = `<i class="fas ${iconMap[type] || iconMap.info}"></i><span>${message}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => el.remove(), 250);
+        }, 2800);
+      }
+    };
+
     const NetSync = {
       peer: null,
       hostConn: null,
@@ -1052,6 +1072,7 @@
             academicScore: me.academicScore,
             highestRound: me.highestRound,
             finished: me.finished,
+            finishOrder: me.finishOrder || 0,
             finishTime: me.finishTime,
             roundRank: me.roundRank || 99
           }
@@ -1179,9 +1200,6 @@
       }
     };
 
-    /**
-     * 4. LOGIKA APLIKASI, LOBBY, & GURU
-     */
     const App = {
       init() {
         this.renderAvatarSelector();
@@ -1191,10 +1209,13 @@
 
       showScreen(screenId) {
         if (screenId !== 'screen-lobby') Lobby3D.stop();
+        if (screenId !== 'screen-game') Game3D.stop();
         ['screen-home', 'screen-teacher', 'screen-lobby', 'screen-game', 'screen-round-result', 'screen-results'].forEach(id => {
-          document.getElementById(id).classList.add('hidden');
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
         });
-        document.getElementById(screenId).classList.remove('hidden');
+        const target = document.getElementById(screenId);
+        if (target) target.classList.remove('hidden');
       },
 
       renderAvatarSelector() {
@@ -1546,6 +1567,8 @@
           p.totalAnswerTime = 0;
           p.academicScore = 0;
           p.finished = false;
+          p.finishOrder = 0;
+          p.fallOrder = 0;
           p.finishTime = 0;
           p.rank = idx + 1;
         });
@@ -1582,9 +1605,13 @@
         setText('hud-mode-name', `🎲 ${modeObj.name}`);
         setText('hud-round-quota', roundNum === 3 ? 'Perebutan Juara 1!' : `Lolos: Top ${quota}`);
         setText('hud-active-total', activePlayers.length);
+        setText('hud-finish-counter', `Finis: 0/${activePlayers.length}`);
         setText('hud-q-answered', '0');
         setText('hud-q-total', String(qPerRound));
         setText('hud-objective-hint', modeObj.hint);
+
+        const finBanner = document.getElementById('hud-finish-banner');
+        if (finBanner) finBanner.classList.add('hidden');
 
         const progIcon = document.getElementById('hud-progress-icon');
         if (progIcon) {
@@ -1683,13 +1710,13 @@
           iconBox.innerHTML = '<i class="fas fa-check-circle"></i>';
           titleEl.className = 'font-game text-2xl sm:text-3xl font-bold text-emerald-600';
           titleEl.textContent = `SELAMAT! KAMU LOLOS KE ${nextRoundName}!`;
-          subEl.textContent = `Kamu menempati peringkat #${me.roundRank} dari ${sortedRound.length} peserta.`;
+          subEl.textContent = `Semua peserta telah menyelesaikan babak! Kamu finis di peringkat #${me.roundRank} dari ${sortedRound.length} peserta.`;
         } else {
           iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mb-2 shadow-inner';
           iconBox.innerHTML = '<i class="fas fa-times-circle"></i>';
           titleEl.className = 'font-game text-2xl sm:text-3xl font-bold text-rose-600';
           titleEl.textContent = `YAH, KAMU TERELIMINASI DI ${rCfg.name.toUpperCase()}!`;
-          subEl.textContent = `Kamu berada di peringkat #${me.roundRank} (kuota lolos ${quota} besar).`;
+          subEl.textContent = `Kamu berada di peringkat #${me ? me.roundRank : '-'} (kuota lolos ${quota} besar).`;
         }
 
         const qualifiers = sortedRound.slice(0, quota);
@@ -1751,7 +1778,7 @@
         }
       },
 
-      finalizeTournament(finalistsSorted) {
+      finalizeTournament() {
         SoundEngine.win();
 
         const allSorted = [...State.players].sort((a, b) => {
@@ -1766,8 +1793,8 @@
         State.gameResults = allSorted;
 
         const roundNames = { 1: 'Babak Awal', 2: 'Semifinal', 3: 'Babak Final' };
-        const me = allSorted.find(p => p.isMe);
-        const totalQ = Math.max(State.room.questionCount || 10, me.answeredCount);
+        const me = allSorted.find(p => p.isMe) || allSorted[0];
+        const totalQ = Math.max(State.room.questionCount || 10, me.answeredCount || 0);
 
         document.getElementById('res-race-rank').textContent = me.rank;
         document.getElementById('res-highest-round').textContent = roundNames[me.highestRound] || 'Babak Awal';
@@ -1836,6 +1863,9 @@
           `Nama Siswa | Nilai Akademik | Benar | Babak Tertinggi | Peringkat Akhir`,
           ...list.map(p => `${p.name} | ${p.academicScore} | ${p.correctCount}/${Math.max(10, p.answeredCount || 10)} | ${roundNames[p.highestRound || 1]} | #${p.rank}`)
         ];
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
+        }
         const temp = document.createElement('textarea');
         temp.value = lines.join('\n');
         document.body.appendChild(temp);
@@ -1853,9 +1883,6 @@
       }
     };
 
-    /**
-     * 5. QUIZ ENGINE (SOAL TERSTRUKTUR PER TITIK POIN + TIMER + BOOST)
-     */
     const QuizEngine = {
       active: false,
       currentQuestion: null,
@@ -2012,22 +2039,19 @@
             const modal = document.getElementById('quiz-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            if (isCorrect) {
+            if (isCorrect && Game3D.running) {
               Game3D.activateBoost(isFast ? 4.5 : 3.5);
             }
             if (typeof this.onBatchComplete === 'function') {
               const cb = this.onBatchComplete;
               this.onBatchComplete = null;
-              cb();
+              if (Game3D.running) cb();
             }
           }
         }, 900);
       }
     };
 
-    /**
-     * 6. MESIN GAME 3D (THREE.JS: 8 KARAKTER UNIK, 5 ARENA GAME, FISIKA PADAT)
-     */
     const Game3D = {
       scene: null,
       camera: null,
@@ -2038,6 +2062,7 @@
       elapsedTime: 0,
       remainingTime: 180,
       maxRoundTime: 40,
+      roundEnding: false,
 
       phase: 'countdown',
       countdownInterval: null,
@@ -2056,7 +2081,8 @@
         grounded: true,
         boostTimer: 0,
         stunTimer: 0,
-        fallen: false
+        fallen: false,
+        finished: false
       },
       bots: [],
       obstacles: [],
@@ -2087,29 +2113,42 @@
         this.gameMode = modeId || 'race';
         this.finishCounter = 0;
         this.fallCounter = 0;
+        this.roundEnding = false;
         const rCfg = State.tournament.roundConfigs[roundNum] || State.tournament.roundConfigs[1];
+        this.trackWidth = 16;
         this.trackLength = this.gameMode === 'tip_toe' ? 220 : rCfg.trackLength;
         this.roundSpeedMult = rCfg.speedMult;
         this.stageTriggers = { cp1: false, cp2: false, finishPoint: false };
 
         const container = document.getElementById('game-canvas-container');
+        if (!container) return;
         container.innerHTML = '';
+
+        if (typeof THREE === 'undefined') {
+          UI.toast('Gagal memuat mesin 3D (Three.js). Periksa koneksi internet!', 'error');
+          return;
+        }
 
         this.scene = new THREE.Scene();
         this.clock = new THREE.Clock();
         this.elapsedTime = 0;
-        this.maxRoundTime = this.isSurvivalMode() ? rCfg.surviveSec : Math.floor(State.room.duration / 2);
+        this.maxRoundTime = this.isSurvivalMode() ? rCfg.surviveSec : Math.max(60, Math.floor(State.room.duration / 2));
         this.remainingTime = this.maxRoundTime;
 
         const width = container.clientWidth || window.innerWidth;
         const height = container.clientHeight || window.innerHeight;
-        this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 500);
+        this.camera = new THREE.PerspectiveCamera(60, Math.max(1, width) / Math.max(1, height), 0.1, 500);
 
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
-        this.renderer.setSize(width, height);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = true;
-        container.appendChild(this.renderer.domElement);
+        try {
+          this.renderer = new THREE.WebGLRenderer({ antialias: true });
+          this.renderer.setSize(width, height);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.shadowMap.enabled = true;
+          container.appendChild(this.renderer.domElement);
+        } catch (err) {
+          UI.toast('Perangkat tidak mendukung WebGL 3D.', 'error');
+          return;
+        }
 
         const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444466, 0.95);
         hemiLight.position.set(0, 50, 0);
@@ -2128,9 +2167,13 @@
           grounded: true,
           boostTimer: 0,
           stunTimer: 0,
-          fallen: false
+          fallen: false,
+          finished: false
         };
-        document.getElementById('hud-boost-banner').classList.add('hidden');
+        const boostBanner = document.getElementById('hud-boost-banner');
+        if (boostBanner) boostBanner.classList.add('hidden');
+        const finBanner = document.getElementById('hud-finish-banner');
+        if (finBanner) finBanner.classList.add('hidden');
 
         this.buildArena();
         this.spawnPlayerAndBots();
@@ -2150,26 +2193,35 @@
         const modeObj = GAME_MODES.find(m => m.id === this.gameMode) || GAME_MODES[0];
         const batches = App.getRoundQuestionBatches();
 
-        subEl.textContent = `${rCfg.badge} • ${modeObj.name.toUpperCase()}`;
-        overlay.classList.remove('hidden');
-        overlay.classList.add('flex');
+        if (subEl) subEl.textContent = `${rCfg.badge} • ${modeObj.name.toUpperCase()}`;
+        if (overlay) {
+          overlay.classList.remove('hidden');
+          overlay.classList.add('flex');
+        }
 
         const steps = ['SIAP...', '1', '2', '3!'];
         let idx = 0;
-        numEl.textContent = steps[0];
+        if (numEl) numEl.textContent = steps[0];
         SoundEngine.playTone(440, 'sine', 0.12, 0.12);
 
         if (this.countdownInterval) clearInterval(this.countdownInterval);
         this.countdownInterval = setInterval(() => {
+          if (!this.running) {
+            clearInterval(this.countdownInterval);
+            this.countdownInterval = null;
+            return;
+          }
           idx++;
           if (idx < steps.length) {
-            numEl.textContent = steps[idx];
+            if (numEl) numEl.textContent = steps[idx];
             SoundEngine.playTone(idx === 3 ? 660 : 480, 'sine', 0.14, 0.14);
           } else {
             clearInterval(this.countdownInterval);
             this.countdownInterval = null;
-            overlay.classList.add('hidden');
-            overlay.classList.remove('flex');
+            if (overlay) {
+              overlay.classList.add('hidden');
+              overlay.classList.remove('flex');
+            }
 
             this.phase = 'start_quiz';
             QuizEngine.triggerStageBatch('Soal Start (Wajib)', batches[0], () => {
@@ -2182,10 +2234,12 @@
 
       stop() {
         this.running = false;
+        this.roundEnding = false;
         this.draggingStick = false;
         this.input = { x: 0, z: 0, jump: false };
         this.keys = {};
         if (this.animId) cancelAnimationFrame(this.animId);
+        this.animId = null;
         if (this.countdownInterval) {
           clearInterval(this.countdownInterval);
           this.countdownInterval = null;
@@ -2196,9 +2250,14 @@
           overlay.classList.remove('flex');
         }
         if (this.renderer) {
-          this.renderer.dispose();
+          try { this.renderer.dispose(); } catch (e) {}
           this.renderer = null;
         }
+        this.scene = null;
+        this.camera = null;
+        this.playerMesh = null;
+        this.playerTagEl = null;
+        this.bots = [];
         const tagLayer = document.getElementById('nametags-layer');
         if (tagLayer) tagLayer.innerHTML = '';
       },
@@ -2362,20 +2421,19 @@
           return;
         }
 
-        // ARENA 1: BALAPAN RINTANGAN (STUMBLE DASH)
-        const floorGeo = new THREE.BoxGeometry(this.trackWidth, 1, this.trackLength + 30);
+        const floorGeo = new THREE.BoxGeometry(this.trackWidth, 1, this.trackLength + 34);
         const floorMat = new THREE.MeshLambertMaterial({ color: theme.floor });
         const floor = new THREE.Mesh(floorGeo, floorMat);
-        floor.position.set(0, -0.5, -this.trackLength / 2 + 5);
+        floor.position.set(0, -0.5, -this.trackLength / 2 + 2);
         floor.receiveShadow = true;
         this.scene.add(floor);
 
-        const borderGeo = new THREE.BoxGeometry(1.2, 1.4, this.trackLength + 30);
+        const borderGeo = new THREE.BoxGeometry(1.2, 1.4, this.trackLength + 34);
         const borderMat = new THREE.MeshLambertMaterial({ color: theme.side });
         const leftWall = new THREE.Mesh(borderGeo, borderMat);
-        leftWall.position.set(-this.trackWidth / 2 - 0.6, 0.2, -this.trackLength / 2 + 5);
+        leftWall.position.set(-this.trackWidth / 2 - 0.6, 0.2, -this.trackLength / 2 + 2);
         const rightWall = new THREE.Mesh(borderGeo, borderMat);
-        rightWall.position.set(this.trackWidth / 2 + 0.6, 0.2, -this.trackLength / 2 + 5);
+        rightWall.position.set(this.trackWidth / 2 + 0.6, 0.2, -this.trackLength / 2 + 2);
         this.scene.add(leftWall, rightWall);
 
         for (let z = 0; z >= -this.trackLength; z -= 14) {
@@ -2484,8 +2542,7 @@
         this.scene.add(finishArch);
       },
 
-      // ARENA 2: LANTAI RUNTUH (HEX-A-FALL)
-      buildTileFallArena(theme) {
+      buildTileFallArena() {
         const layerColors = [0x38bdf8, 0xfacc15, 0xf43f5e];
         const layersY = [0, -6.5, -13];
         const gridSize = 7;
@@ -2523,8 +2580,7 @@
         this.scene.add(voidPlane);
       },
 
-      // ARENA 3: LOMPAT BALOK (BLOCK DASH)
-      buildBlockDashArena(theme) {
+      buildBlockDashArena() {
         this.trackWidth = 14;
         const platLen = 18;
         const floor = new THREE.Mesh(
@@ -2545,7 +2601,6 @@
         this.scene.add(leftEdge, rightEdge, backEdge);
       },
 
-      // ARENA 4: ARENA PUTAR & LASER (LASER RING)
       buildLaserRingArena(theme) {
         const radius = 11.5;
         const ring = new THREE.Mesh(
@@ -2593,7 +2648,6 @@
         this.laserBeams.push({ mesh: fastPivot, speed: -1.1 * this.roundSpeedMult, radius, low: true });
       },
 
-      // ARENA 5: LANTAI KRISTAL MISTERI (TIP TOE + RESPAWN CHECKPOINT)
       buildTipToeArena(theme) {
         this.trackWidth = 14;
         const startPlat = new THREE.Mesh(
@@ -2605,10 +2659,10 @@
 
         const finishZ = -this.trackLength;
         const endPlat = new THREE.Mesh(
-          new THREE.BoxGeometry(14, 1, 10),
+          new THREE.BoxGeometry(14, 1, 16),
           new THREE.MeshLambertMaterial({ color: 0xfacc15 })
         );
-        endPlat.position.set(0, -0.5, finishZ - 2);
+        endPlat.position.set(0, -0.5, finishZ - 6);
         this.scene.add(endPlat);
 
         const finishBanner = new THREE.Mesh(
@@ -2777,7 +2831,7 @@
           }
         }
         const banner = document.getElementById('hud-boost-banner');
-        banner.classList.remove('hidden');
+        if (banner) banner.classList.remove('hidden');
         SoundEngine.boost();
       },
 
@@ -2801,11 +2855,14 @@
         };
 
         const jumpBtn = document.getElementById('jump-btn');
-        jumpBtn.ontouchstart = (e) => { e.preventDefault(); this.triggerJump(); };
-        jumpBtn.onmousedown = () => this.triggerJump();
+        if (jumpBtn) {
+          jumpBtn.ontouchstart = (e) => { e.preventDefault(); this.triggerJump(); };
+          jumpBtn.onmousedown = () => this.triggerJump();
+        }
 
         const zone = document.getElementById('joystick-zone');
         const knob = document.getElementById('joystick-knob');
+        if (!zone || !knob) return;
 
         const updateStick = (clientX, clientY) => {
           const rect = zone.getBoundingClientRect();
@@ -2860,14 +2917,32 @@
           const container = document.getElementById('game-canvas-container');
           const w = container.clientWidth || window.innerWidth;
           const h = container.clientHeight || window.innerHeight;
-          this.camera.aspect = w / h;
+          this.camera.aspect = Math.max(1, w) / Math.max(1, h);
           this.camera.updateProjectionMatrix();
           this.renderer.setSize(w, h);
         };
       },
 
+      checkAllParticipantsCompleted() {
+        if (this.roundEnding) return;
+        const activePlayers = State.players.filter(p => !p.eliminated);
+        if (activePlayers.length === 0) return;
+
+        const doneCount = activePlayers.filter(p => p.finished).length;
+        const counterEl = document.getElementById('hud-finish-counter');
+        if (counterEl) counterEl.textContent = `Finis: ${doneCount}/${activePlayers.length}`;
+
+        if (doneCount >= activePlayers.length) {
+          this.roundEnding = true;
+          UI.toast('Semua peserta telah menyelesaikan babak! Menampilkan hasil lolos & gugur...', 'success');
+          setTimeout(() => {
+            if (this.running) App.completeCurrentRound();
+          }, 900);
+        }
+      },
+
       loop() {
-        if (!this.running) return;
+        if (!this.running || !this.renderer || !this.scene || !this.camera) return;
         this.animId = requestAnimationFrame(() => this.loop());
 
         const dt = Math.min(0.05, this.clock.getDelta());
@@ -2878,10 +2953,14 @@
         if (!isFrozen) {
           this.elapsedTime += dt;
           this.remainingTime = Math.max(0, this.maxRoundTime - this.elapsedTime);
-          document.getElementById('hud-timer').textContent = App.formatSeconds(this.remainingTime);
+          const timerEl = document.getElementById('hud-timer');
+          if (timerEl) timerEl.textContent = App.formatSeconds(this.remainingTime);
 
           if (this.remainingTime <= 0) {
-            App.completeCurrentRound();
+            if (!this.roundEnding) {
+              this.roundEnding = true;
+              App.completeCurrentRound();
+            }
             return;
           }
 
@@ -2891,12 +2970,7 @@
           if (!this.running || !this.renderer) return;
 
           this.updateBots(step);
-
-          if (this.isSurvivalMode() && this.bots.length > 0 && this.bots.every(b => b.fallen)) {
-            UI.toast('Luar biasa! Kamu pemain terakhir yang bertahan!', 'success');
-            App.completeCurrentRound();
-            return;
-          }
+          this.checkAllParticipantsCompleted();
         }
 
         this.updateCamera(dt);
@@ -2907,7 +2981,7 @@
       },
 
       checkStagePointTriggers() {
-        if (this.phase !== 'playing' || QuizEngine.active) return;
+        if (this.phase !== 'playing' || QuizEngine.active || this.playerState.finished) return;
         const batches = App.getRoundQuestionBatches();
 
         const progressRatio = this.isSurvivalMode()
@@ -3045,7 +3119,8 @@
         if (ps.boostTimer > 0) {
           ps.boostTimer -= rawDt;
           if (ps.boostTimer <= 0) {
-            document.getElementById('hud-boost-banner').classList.add('hidden');
+            const banner = document.getElementById('hud-boost-banner');
+            if (banner) banner.classList.add('hidden');
           }
         }
         if (ps.stunTimer > 0) {
@@ -3057,6 +3132,14 @@
 
         ps.x += moveX * speed * step;
         ps.z += moveZ * speed * step;
+
+        // Siswa yang sudah finis boleh berjalan-jalan di area finis tapi tidak boleh melewati garis finis lagi
+        if (!this.isSurvivalMode() && ps.finished) {
+          const finishLimitZ = -this.trackLength - 0.8;
+          const backLimitZ = -this.trackLength - 13.5;
+          if (ps.z > finishLimitZ) ps.z = finishLimitZ;
+          if (ps.z < backLimitZ) ps.z = backLimitZ;
+        }
 
         ps.vy -= 28 * step;
         ps.y += ps.vy * step;
@@ -3096,7 +3179,7 @@
             }
             SoundEngine.wrong();
             UI.toast('Kamu jatuh ke jurang Lantai Runtuh!', 'error');
-            App.completeCurrentRound();
+            this.checkAllParticipantsCompleted();
             return;
           }
         } else if (this.gameMode === 'block_dash') {
@@ -3119,7 +3202,7 @@
             }
             SoundEngine.wrong();
             UI.toast('Terdorong jatuh dari panggung Block Dash!', 'error');
-            App.completeCurrentRound();
+            this.checkAllParticipantsCompleted();
             return;
           }
         } else if (this.gameMode === 'laser_ring') {
@@ -3139,7 +3222,7 @@
             }
             SoundEngine.wrong();
             UI.toast('Terlempar keluar dari Ring Laser!', 'error');
-            App.completeCurrentRound();
+            this.checkAllParticipantsCompleted();
             return;
           }
         } else if (this.gameMode === 'tip_toe') {
@@ -3206,12 +3289,14 @@
           }
         }
 
-        this.playerMesh.position.set(ps.x, ps.y, ps.z);
-        if (len > 0.08) {
-          this.playerMesh.rotation.y = Math.atan2(-moveX, -moveZ);
+        if (this.playerMesh) {
+          this.playerMesh.position.set(ps.x, ps.y, ps.z);
+          if (len > 0.08) {
+            this.playerMesh.rotation.y = Math.atan2(-moveX, -moveZ);
+          }
         }
 
-        if (this.gameMode === 'race') {
+        if (this.gameMode === 'race' && !ps.finished) {
           const playerR = 0.55;
           this.obstacles.forEach(obs => {
             if (obs.type === 'sweeper') {
@@ -3307,22 +3392,45 @@
           }
         }
 
-        this.playerMesh.position.set(ps.x, ps.y, ps.z);
+        if (this.playerMesh) {
+          this.playerMesh.position.set(ps.x, ps.y, ps.z);
+        }
 
-        if (!this.isSurvivalMode() && ps.z <= -this.trackLength) {
+        if (!this.isSurvivalMode() && !ps.finished && ps.z <= -this.trackLength) {
+          ps.finished = true;
+          ps.z = -this.trackLength - 1.0;
           const me = State.players.find(p => p.isMe);
           if (me && !me.finished) {
             me.finished = true;
             me.finishOrder = ++this.finishCounter;
             me.finishTime = +this.elapsedTime.toFixed(3);
+            SoundEngine.boost();
+            UI.toast(`FINIS #${me.finishOrder}! Kamu bisa jalan-jalan di area finis tanpa melewati batas garis finis.`, 'success');
           }
-          App.completeCurrentRound();
+          const finBanner = document.getElementById('hud-finish-banner');
+          if (finBanner) finBanner.classList.remove('hidden');
+          this.checkAllParticipantsCompleted();
         }
       },
 
       updateBots(step) {
         this.bots.forEach(bot => {
-          if (bot.data.finished || bot.fallen) return;
+          if (bot.fallen) return;
+
+          if (bot.data.finished && !this.isSurvivalMode()) {
+            const finishLimitZ = -this.trackLength - 0.8;
+            const backLimitZ = -this.trackLength - 12.0;
+            bot.z -= 2.4 * step;
+            bot.x += Math.sin(this.elapsedTime * 2.1 + bot.wobbleOffset) * 2.2 * step;
+            if (bot.z > finishLimitZ) bot.z = finishLimitZ;
+            if (bot.z < backLimitZ) bot.z = backLimitZ;
+            const halfW = this.trackWidth / 2 - 0.8;
+            bot.x = Math.max(-halfW, Math.min(halfW, bot.x));
+            bot.mesh.position.set(bot.x, 0, bot.z);
+            return;
+          }
+
+          if (bot.data.finished) return;
 
           if (bot.data.isBot === false) {
             bot.x += (bot.targetX - bot.x) * Math.min(1, step * 10);
@@ -3448,6 +3556,7 @@
             bot.mesh.position.set(bot.x, 0, bot.z);
 
             if (bot.z <= -this.trackLength) {
+              bot.z = -this.trackLength - 1.0;
               bot.data.finished = true;
               bot.data.finishOrder = ++this.finishCounter;
               bot.data.finishTime = +this.elapsedTime.toFixed(3);
@@ -3484,6 +3593,7 @@
           bot.mesh.position.set(bot.x, bot.y, bot.z);
 
           if (bot.z <= -this.trackLength) {
+            bot.z = -this.trackLength - 1.0;
             bot.data.finished = true;
             bot.data.finishOrder = ++this.finishCounter;
             bot.data.finishTime = +this.elapsedTime.toFixed(3);
@@ -3528,6 +3638,7 @@
       },
 
       updateCamera(dt) {
+        if (!this.camera) return;
         const ps = this.playerState;
         let desiredCamPos;
         let lookTarget;
@@ -3609,22 +3720,23 @@
       updateHUDAndRankings() {
         const standings = this.getRoundStandings();
         const myRank = Math.max(1, standings.findIndex(item => item.isMe) + 1);
-        document.getElementById('hud-rank').textContent = myRank;
+        const rankEl = document.getElementById('hud-rank');
+        if (rankEl) rankEl.textContent = myRank;
+
+        const progEl = document.getElementById('hud-track-progress');
+        if (!progEl) return;
 
         if (this.isSurvivalMode()) {
           const survPct = Math.max(2, Math.min(100, (this.elapsedTime / this.maxRoundTime) * 100));
-          document.getElementById('hud-track-progress').style.width = `${survPct}%`;
+          progEl.style.width = `${survPct}%`;
           return;
         }
 
         const progressPct = Math.max(2, Math.min(100, ((4 - this.playerState.z) / (this.trackLength + 4)) * 100));
-        document.getElementById('hud-track-progress').style.width = `${progressPct}%`;
+        progEl.style.width = `${progressPct}%`;
       }
     };
 
-    /**
-     * 7. MESIN LOBBY 3D INTERAKTIF (GERAK BEBAS KIRI, KANAN, ATAS, BAWAH + LOMPAT + SIAP)
-     */
     const Lobby3D = {
       scene: null,
       camera: null,
@@ -3648,19 +3760,29 @@
         if (!container) return;
         container.innerHTML = '';
 
+        if (typeof THREE === 'undefined') {
+          UI.toast('Gagal memuat mesin 3D (Three.js). Periksa koneksi internet!', 'error');
+          return;
+        }
+
         this.scene = new THREE.Scene();
         this.clock = new THREE.Clock();
         this.botReadyTimer = 2.0;
 
         const w = container.clientWidth || window.innerWidth;
         const h = container.clientHeight || window.innerHeight;
-        this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 300);
+        this.camera = new THREE.PerspectiveCamera(58, Math.max(1, w) / Math.max(1, h), 0.1, 300);
 
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
-        this.renderer.setSize(w, h);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = true;
-        container.appendChild(this.renderer.domElement);
+        try {
+          this.renderer = new THREE.WebGLRenderer({ antialias: true });
+          this.renderer.setSize(w, h);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.shadowMap.enabled = true;
+          container.appendChild(this.renderer.domElement);
+        } catch (err) {
+          UI.toast('Perangkat tidak mendukung WebGL 3D.', 'error');
+          return;
+        }
 
         const hemi = new THREE.HemisphereLight(0xffffff, 0x444466, 0.95);
         hemi.position.set(0, 40, 0);
@@ -3688,13 +3810,16 @@
         if (this.animId) cancelAnimationFrame(this.animId);
         this.animId = null;
         if (this.renderer) {
-          this.renderer.dispose();
+          try { this.renderer.dispose(); } catch (e) {}
           this.renderer = null;
         }
+        this.scene = null;
+        this.camera = null;
         const tagLayer = document.getElementById('lobby-nametags-layer');
         if (tagLayer) tagLayer.innerHTML = '';
         this.bots = [];
         this.playerMesh = null;
+        this.playerTagEl = null;
       },
 
       buildPlaza() {
@@ -3761,6 +3886,58 @@
 
         const otherPlayers = State.players.filter(p => !p.isMe);
         otherPlayers.forEach(bData => this.addBotToScene(bData));
+      },
+
+      updateMyTagAppearance() {
+        if (!this.playerTagEl) return;
+        const me = State.players.find(p => p.isMe);
+        if (!me) return;
+        const readyBadge = me.ready
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[9px] shadow">SIAP ✓</span>'
+          : '';
+        this.playerTagEl.innerHTML = `
+          ${readyBadge}
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-game font-bold text-[11px] shadow-md border border-white">★ ${me.name}</span>
+        `;
+      },
+
+      updateBotTagAppearance(botObj) {
+        if (!botObj || !botObj.tagEl || !botObj.data) return;
+        const readyBadge = botObj.data.ready
+          ? '<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[9px] shadow">SIAP ✓</span>'
+          : '';
+        botObj.tagEl.innerHTML = `
+          ${readyBadge}
+          <span class="px-2 py-0.5 rounded-full bg-slate-900/80 text-white font-semibold text-[10px] border border-white/25">${botObj.data.name}</span>
+        `;
+      },
+
+      toggleMyReady() {
+        const me = State.players.find(p => p.isMe);
+        if (!me) return;
+        me.ready = !me.ready;
+        if (me.ready && this.playerState.grounded) {
+          this.playerState.vy = 9.0;
+          this.playerState.grounded = false;
+          SoundEngine.jump();
+        } else {
+          SoundEngine.playTone(me.ready ? 660 : 400, 'sine', 0.1, 0.1);
+        }
+        this.updateMyTagAppearance();
+        App.renderLobbyPlayers();
+        if (NetSync.role === 'host') {
+          NetSync.broadcastState();
+        } else if (NetSync.role === 'client') {
+          NetSync.sendClientUpdate();
+        }
+      },
+
+      triggerJump() {
+        if (this.playerState.grounded) {
+          this.playerState.vy = 11.2;
+          this.playerState.grounded = false;
+          SoundEngine.jump();
+        }
       },
 
       addBotToScene(bData) {
@@ -3890,14 +4067,14 @@
           const container = document.getElementById('lobby-canvas-container');
           const w = container.clientWidth || window.innerWidth;
           const h = container.clientHeight || window.innerHeight;
-          this.camera.aspect = w / h;
+          this.camera.aspect = Math.max(1, w) / Math.max(1, h);
           this.camera.updateProjectionMatrix();
           this.renderer.setSize(w, h);
         };
       },
 
       loop() {
-        if (!this.running) return;
+        if (!this.running || !this.renderer || !this.scene || !this.camera) return;
         this.animId = requestAnimationFrame(() => this.loop());
 
         const dt = Math.min(0.05, this.clock.getDelta());
